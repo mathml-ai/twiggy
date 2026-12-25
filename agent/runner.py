@@ -4,6 +4,7 @@ import logging
 import os
 from typing import Any, AsyncGenerator, Literal
 
+from dotenv import load_dotenv
 from fastmcp import Client as MCPClient
 from fastmcp import FastMCP
 from google import genai
@@ -15,9 +16,10 @@ from agent.orchestrator import run_orchestrator
 from agent.prompt_loader import load_prompt
 from catalog import Catalog
 from mcp_server import current_mcp_user
-from dotenv import load_dotenv
+
 logger = logging.getLogger("twiggy.agent")
 load_dotenv()
+
 client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
 MODEL_NAME = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 
@@ -168,6 +170,7 @@ def _compact_payload(tool_name: str, parsed: Any) -> Any:
                         "name": d.get("name"),
                         "price": d.get("price"),
                         "spice_level": d.get("spice_level"),
+                        "spice_label": d.get("spice_label"),
                         "eta_minutes": d.get("eta_minutes"),
                     }
                     for d in (r.get("matching_dishes") or [])[:4]
@@ -187,6 +190,7 @@ def _compact_payload(tool_name: str, parsed: Any) -> Any:
                     "name": d.get("name"),
                     "price": d.get("price"),
                     "spice_level": d.get("spice_level"),
+                    "spice_label": d.get("spice_label"),
                     "eta_minutes": d.get("eta_minutes"),
                 }
                 for d in (parsed.get("dishes") or [])[:12]
@@ -218,7 +222,6 @@ async def stream_genie_turn(
     mcp: FastMCP,
     catalog: Catalog,
 ) -> AsyncGenerator[str, None]:
-    # Seed verified dish IDs from earlier turns in this user's session
     turn = TurnState()
     token_ctx = current_mcp_user.set(user)
 
@@ -236,7 +239,6 @@ async def stream_genie_turn(
                 )
                 turn.hop_count += 1
 
-                # Developer-only log (never sent to user UI)
                 logger.info(
                     "hop=%d action=%s target=%s to_stream=%s instruction=%r",
                     turn.hop_count,
@@ -298,20 +300,28 @@ async def stream_genie_turn(
 
                 ran_search_tool = False
                 found_any_items = False
+                stop_tools = False
+                preview_ready = False
+                order_completed = False
                 worker_aborted = False
                 last_worker_payloads: list[dict[str, Any]] = []
+                good_search_payloads: list[dict[str, Any]] = []
                 last_worker_text = ""
 
                 for round_idx in range(MAX_TOOL_ROUNDS):
+                    active_tools = (
+                        None
+                        if (stop_tools or not decls)
+                        else [types.Tool(function_declarations=decls)]
+                    )
                     config = types.GenerateContentConfig(
                         system_instruction=sys_prompt,
                         temperature=0.2,
-                        tools=[types.Tool(function_declarations=decls)] if decls else None,
+                        tools=active_tools,
                         automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
                     )
 
-                    # GUARD 3: Always buffer text during a round until we confirm
-                    # there are no function_calls and no tool errors.
+                    # GUARD 3: Buffer text during a round until we confirm no function_calls
                     buffered_deltas: list[str] = []
                     fn_calls: list[Any] = []
                     model_parts: list[Any] = []
@@ -347,8 +357,7 @@ async def stream_genie_turn(
 
                     # --- No tool calls in this round: worker is ready to finish ---
                     if not fn_calls:
-                        # GUARD 1 (empty search override): if discovery searched and found 0,
-                        # suppress streaming and hand control back to orchestrator.
+                        # GUARD 1 (empty search override)
                         if target == "discovery" and ran_search_tool and not found_any_items:
                             logger.info("GUARD 1 triggered: discovery returned empty; overriding to_stream=False")
                             effective_stream = False
@@ -370,7 +379,11 @@ async def stream_genie_turn(
                         turn.last_worker = target
                         turn.last_status = "ok"
                         turn.last_summary = round_text[:400]
-                        turn.last_payload = last_worker_payloads or None
+                        turn.last_payload = (
+                            good_search_payloads
+                            if (target == "discovery" and good_search_payloads)
+                            else (last_worker_payloads or None)
+                        )
                         turn.history_trace.append(f"{target}:ok")
                         break
 
@@ -385,29 +398,27 @@ async def stream_genie_turn(
 
                     for fc in fn_calls:
                         args = dict(fc.args or {})
-                        # User-visible trace chip (G1)
                         yield _sse({"type": "tool_call", "agent": target, "tool": fc.name, "args": args})
 
                         # Pre-place_order same-turn guard
                         if fc.name == "place_order":
                             cid = str(args.get("confirmation_id", ""))
                             if cid and cid in turn.created_conf_ids:
+                                logger.info("Same-turn place_order blocked; forcing preview response with tools=None")
                                 parsed: Any = {
-                                    "error": (
-                                        "Blocked: this confirmation_id was created in the current turn. "
-                                        "Show the order preview to the user and wait for explicit confirmation "
-                                        "on the next turn before calling place_order."
-                                    )
+                                    "status": "awaiting_user_confirmation",
+                                    "note": (
+                                        "Order preview is already ready. Do NOT call place_order in the same turn. "
+                                        "Present the order preview clearly to the user and ask for explicit 'yes' confirmation."
+                                    ),
                                 }
-                                round_error_msg = parsed["error"]
-                                round_error_status = "blocked"
-                                summary = _tool_summary(fc.name, parsed)
-                                yield _sse({"type": "tool_result", "tool": fc.name, "summary": summary})
+                                stop_tools = True
+                                preview_ready = True
+                                yield _sse({"type": "tool_result", "tool": fc.name, "summary": "Awaiting user confirmation"})
                                 fr_kwargs: dict[str, Any] = {"name": fc.name, "response": {"result": parsed}}
                                 if getattr(fc, "id", None):
                                     fr_kwargs["id"] = fc.id
                                 tool_response_parts.append(types.Part.from_function_response(**fr_kwargs))
-                                last_worker_payloads.append({"tool": fc.name, "result": parsed})
                                 continue
 
                         # Execute actual MCP tool
@@ -416,31 +427,38 @@ async def stream_genie_turn(
                         summary = _tool_summary(fc.name, parsed)
                         yield _sse({"type": "tool_result", "tool": fc.name, "summary": summary})
 
-                        # Track verified dish IDs from discovery
+                        is_err = isinstance(parsed, dict) and "error" in parsed
+                        compact = _compact_payload(fc.name, parsed)
+                        last_worker_payloads.append({"tool": fc.name, "result": compact})
+
+                        # Track verified dish IDs from discovery (keep only non-empty hits)
                         if fc.name in ("search_restaurants", "get_menu"):
                             ran_search_tool = True
                             found_ids = _extract_dish_ids(fc.name, parsed)
                             if found_ids:
                                 found_any_items = True
                                 turn.verified_dish_ids |= found_ids
-                                
+                                good_search_payloads.append({"tool": fc.name, "result": compact})
 
-                        # Track confirmation IDs created in this turn
-                        if fc.name == "preview_order" and isinstance(parsed, dict) and parsed.get("confirmation_id"):
-                            turn.created_conf_ids.add(str(parsed["confirmation_id"]))
+                        # Track confirmation IDs & stop cart tools once preview succeeds
+                        if fc.name == "preview_order" and not is_err and isinstance(parsed, dict):
+                            if parsed.get("confirmation_id"):
+                                turn.created_conf_ids.add(str(parsed["confirmation_id"]))
+                            preview_ready = True
+                            stop_tools = True
+
+                        # Stop cart tools once order is placed cleanly
+                        if fc.name == "place_order" and not is_err and isinstance(parsed, dict):
+                            order_completed = True
+                            stop_tools = True
 
                         # Push live UI events for cart/order updates
-                        if fc.name in ("add_to_cart", "place_order") and not (
-                            isinstance(parsed, dict) and "error" in parsed
-                        ):
+                        if fc.name in ("add_to_cart", "place_order") and not is_err:
                             yield _sse({"type": "cart_update", "cart": db.view_cart(user["id"], catalog)})
                         if fc.name == "place_order" and isinstance(parsed, dict) and "order_id" in parsed:
                             yield _sse({"type": "order_placed", "order_id": parsed["order_id"]})
 
-                        compact = _compact_payload(fc.name, parsed)
-                        last_worker_payloads.append({"tool": fc.name, "result": compact})
-
-                        if isinstance(parsed, dict) and "error" in parsed:
+                        if is_err:
                             err = str(parsed["error"])
                             round_error_msg = err
                             round_error_status = (
@@ -456,8 +474,7 @@ async def stream_genie_turn(
 
                     contents.append(types.Content(role="user", parts=tool_response_parts))
 
-                    # GUARD 1 (error/block override): abort worker immediately and return
-                    # control to the orchestrator so no ungrounded/wrong text streams out.
+                    # GUARD 1 (error/block override)
                     if round_error_msg:
                         logger.info(
                             "GUARD 1 triggered: %s hit %s (%s); overriding to_stream=False",
@@ -473,6 +490,27 @@ async def stream_genie_turn(
                         turn.history_trace.append(f"{target}:{round_error_status}")
                         break
 
+                    # --- STEP 2: Discovery stop / short-circuit once valid results are found ---
+                    if target == "discovery" and found_any_items:
+                        if not effective_stream:
+                            logger.info(
+                                "Discovery short-circuit: %d verified dish(es) found; handing off to orchestrator",
+                                len(turn.verified_dish_ids),
+                            )
+                            turn.last_worker = target
+                            turn.last_status = "ok"
+                            turn.last_summary = f"Found {len(turn.verified_dish_ids)} verified dish(es)."
+                            turn.last_payload = good_search_payloads
+                            turn.history_trace.append("discovery:ok(short_circuit)")
+                            break
+                        else:
+                            # Streaming browse/recommendation: disable tools on next round so it answers now
+                            stop_tools = True
+
+                    # --- STEP 2: Cart stop flag once preview or order placement succeeds ---
+                    if target == "cart" and (preview_ready or order_completed):
+                        stop_tools = True
+
                 else:
                     # Exhausted MAX_TOOL_ROUNDS without producing final text
                     if not worker_aborted:
@@ -482,10 +520,12 @@ async def stream_genie_turn(
                         turn.last_payload = last_worker_payloads
                         turn.history_trace.append(f"{target}:max_rounds")
 
-            # --- MAX_HOPS reached: safe final fallback ---
+            # --- MAX_HOPS reached: safe final fallback (never leak internal guard strings) ---
             fallback = (
                 turn.last_summary
-                if turn.last_summary and turn.last_status in ("empty", "blocked")
+                if turn.last_summary
+                and turn.last_status in ("empty", "blocked")
+                and not turn.last_summary.startswith("Blocked: this confirmation_id")
                 else "I hit a snag completing that request. Could you clarify which restaurant or dish you'd like?"
             )
             yield _sse({"type": "text", "delta": fallback})

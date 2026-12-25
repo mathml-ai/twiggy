@@ -210,8 +210,7 @@ class Catalog:
                     continue
                 if max_price is not None and d["price"] > max_price:
                     continue
-                if s_filter and s_filter not in d["spice_level"]:
-                    continue
+                
                 eta = self.calculate_eta(rest, d["prep_minutes"], user_lat, user_lng)
                 if max_eta is not None and eta > max_eta:
                     continue
@@ -286,8 +285,7 @@ class Catalog:
                 continue
             if max_price is not None and d["price"] > max_price:
                 continue
-            if s_filter and s_filter not in d["spice_level"]:
-                continue
+           
             if spice_level and d.get("spice_label") != spice_level:
                 continue
             dishes.append({**d, "eta_minutes": self.calculate_eta(rest, d["prep_minutes"])})
