@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Twiggy — Genie Food Assistant</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --panel: #171a21;
+      --panel-2: #1f242e;
+      --border: #2a303c;
+      --text: #eef1f5;
+      --muted: #9aa4b2;
+      --accent: #ff6b35;
+      --accent-hover: #ff7e4d;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+      --chip-bg: #232936;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    header {
+      height: 56px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      flex-shrink: 0;
+      gap: 12px;
+    }
+    .brand { font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .brand span { color: var(--accent); }
+    .nav-tabs { display: flex; gap: 6px; }
+    .header-actions { display: flex; align-items: center; gap: 10px; }
+    .badge {
+      font-size: 12px; padding: 4px 10px; border-radius: 999px;
+      background: var(--panel-2); border: 1px solid var(--border); color: var(--muted);
+      max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    button {
+      cursor: pointer; border: none; border-radius: 8px; font-size: 13px; font-weight: 600;
+      padding: 8px 14px; transition: background 0.15s;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-ghost { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-ghost:hover { background: #282e3b; }
+    .btn-danger { background: rgba(239,68,68,0.15); color: #fca5a5; border: 1px solid rgba(239,68,68,0.35); }
+    .btn-sm { padding: 4px 9px; font-size: 12px; }
+
+    /* Layout */
+    main { flex: 1; display: grid; grid-template-columns: 1fr 340px; min-height: 0; }
+    @media (max-width: 860px) {
+      main { grid-template-columns: 1fr; }
+      aside { display: none; }
+    }
+
+    /* Left workspace (Chat or Browse) */
+    .workspace { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--border); }
+
+    /* Chat view */
+    #chatView { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+    #messages {
+      flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 14px;
+    }
+    .msg { max-width: 80%; display: flex; flex-direction: column; gap: 6px; }
+    .msg.user { align-self: flex-end; align-items: flex-end; }
+    .msg.assistant { align-self: flex-start; align-items: flex-start; }
+    .bubble {
+      padding: 12px 15px; border-radius: 14px; line-height: 1.5; font-size: 14px; white-space: pre-wrap;
+    }
+    .msg.user .bubble { background: var(--accent); color: #fff; border-bottom-right-radius: 4px; }
+    .msg.assistant .bubble { background: var(--panel); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+    .msg.status .bubble {
+      background: rgba(34,197,94,0.1); border: 1px solid rgba(34,197,94,0.35); color: #bbf7d0;
+      font-size: 13px;
+    }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      font-size: 11px; padding: 3px 8px; border-radius: 999px;
+      background: var(--chip-bg); border: 1px solid var(--border); color: var(--muted);
+    }
+    .chip.ok { border-color: rgba(34,197,94,0.4); color: #86efac; }
+    .chip.err { border-color: rgba(239,68,68,0.4); color: #fca5a5; }
+    .composer {
+      padding: 12px 16px; background: var(--panel); border-top: 1px solid var(--border);
+      display: flex; gap: 10px; align-items: center;
+    }
+    .composer input {
+      flex: 1; background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 11px 14px; font-size: 14px; outline: none;
+    }
+    .composer input:focus { border-color: var(--accent); }
+    .quick-prompts { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 16px 0; }
+
+    /* Browse & Menu view (M2) */
+    #browseView { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+    .filter-bar {
+      padding: 12px 16px; background: var(--panel); border-bottom: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    }
+    .filter-bar input, .filter-bar select {
+      background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 10px; font-size: 12px;
+    }
+    .filter-bar label.inline-check {
+      display: flex; flex-direction: row; align-items: center; gap: 5px;
+      font-size: 12px; color: var(--muted); cursor: pointer;
+    }
+    #browseContent {
+      flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .rest-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+    .rest-card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .rest-card h4 { font-size: 15px; display: flex; justify-content: space-between; gap: 8px; }
+    .dish-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      padding: 10px 12px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    }
+    .menu-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+
+    /* Sidebar (Cart + Order tracker) */
+    aside { background: var(--panel); display: flex; flex-direction: column; overflow-y: auto; padding: 16px; gap: 16px; }
+    .card { background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+    .card h3 { font-size: 14px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+    .cart-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; gap: 8px;
+    }
+    .cart-item:last-child { border-bottom: none; }
+    .qty-ctrl { display: flex; align-items: center; gap: 6px; }
+    .total-row { display: flex; justify-content: space-between; font-weight: 700; margin: 12px 0; font-size: 14px; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .status-pill {
+      display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      background: rgba(34,197,94,0.18); color: #86efac;
+    }
+    .status-pill.cancelled { background: rgba(239,68,68,0.18); color: #fca5a5; }
+    .status-pill.closed { background: rgba(239,68,68,0.18); color: #fca5a5; }
+
+    /* Modals */
+    .overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+      display: flex; align-items: center; justify-content: center; z-index: 50;
+    }
+    .modal {
+      width: 100%; max-width: 430px; background: var(--panel); border: 1px solid var(--border);
+      border-radius: 14px; padding: 22px; display: flex; flex-direction: column; gap: 12px;
+      max-height: 92vh; overflow-y: auto;
+    }
+    .modal h2 { font-size: 18px; }
+    .tabs { display: flex; gap: 6px; }
+    .tabs button { flex: 1; }
+    label { font-size: 12px; color: var(--muted); display: flex; flex-direction: column; gap: 5px; }
+    input, select {
+      background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 9px 11px; font-size: 13px;
+    }
+    .allergen-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+    .allergen-pill {
+      font-size: 12px; padding: 5px 10px; border-radius: 999px; cursor: pointer;
+      background: var(--bg); border: 1px solid var(--border); color: var(--muted); user-select: none;
+    }
+    .allergen-pill.active { background: rgba(255,107,53,0.18); border-color: var(--accent); color: #fff; }
+    .error-text { color: #fca5a5; font-size: 12px; min-height: 16px; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <div style="display:flex; align-items:center; gap:16px;">
+      <div class="brand"><span>Twiggy</span> Genie</div>
+      <div class="nav-tabs hidden" id="navTabs">
+        <button id="navChat" class="btn-primary btn-sm" type="button">Genie Chat</button>
+        <button id="navBrowse" class="btn-ghost btn-sm" type="button">Browse &amp; Menus</button>
+      </div>
+    </div>
+    <div class="header-actions">
+      <span id="profileBadge" class="badge hidden"></span>
+      <button id="profileBtn" class="btn-ghost hidden">Profile</button>
+      <button id="logoutBtn" class="btn-ghost hidden">Logout</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="workspace">
+      <!-- Genie Chat View -->
+      <div id="chatView">
+        <div id="messages"></div>
+        <div class="quick-prompts">
+          <button class="chip" onclick="sendQuick('recommend me what to eat')">Recommend for me</button>
+          <button class="chip" onclick="sendQuick('what is my usual?')">My usual</button>
+          <button class="chip" onclick="sendQuick('show me spicy options under 300')">Spicy under ₹300</button>
+          <button class="chip" onclick="sendQuick('what is in my cart?')">View cart</button>
+        </div>
+        <form class="composer" id="chatForm">
+          <input id="chatInput" type="text" placeholder="Ask Genie to find or order food..." autocomplete="off" />
+          <button id="sendBtn" class="btn-primary" type="submit">Send</button>
+        </form>
+      </div>
+
+      <!-- Browse & Menus View (M2) -->
+      <div id="browseView" class="hidden">
+        <form class="filter-bar" id="filterForm">
+          <input id="fQuery" type="text" placeholder="Dish or restaurant..." style="width:150px;" />
+          <input id="fCuisine" type="text" placeholder="Cuisine (e.g. North Indian)" style="width:155px;" />
+          <input id="fMaxPrice" type="number" placeholder="Max ₹" min="50" style="width:85px;" />
+          <input id="fMaxEta" type="number" placeholder="Max ETA (m)" min="10" style="width:105px;" />
+          <select id="fSpice">
+            <option value="">Any spice</option>
+            <option value="not_spicy">Not spicy (0-2)</option>
+            <option value="mildly_spicy">Mildly spicy (3)</option>
+            <option value="spicy">Spicy (4-5)</option>
+          </select>
+          <input id="fMinRating" type="number" placeholder="Min ★" step="0.1" min="1" max="5" style="width:78px;" />
+          <label class="inline-check">
+            <input id="fNearby" type="checkbox" /> Near me (2 km)
+          </label>
+          <button class="btn-primary btn-sm" type="submit">Search</button>
+        </form>
+        <div id="browseContent">
+          <div class="muted">Click Search to browse open restaurants in your city.</div>
+        </div>
+      </div>
+    </section>
+
+    <aside>
+      <div class="card">
+        <h3>Your Cart <span id="cartRest" class="muted"></span></h3>
+        <div id="cartItems" class="muted">Your cart is empty.</div>
+        <div class="total-row hidden" id="cartTotalRow">
+          <span>Total</span><span id="cartTotal">₹0</span>
+        </div>
+        <button id="previewBtn" class="btn-primary hidden" style="width:100%">Preview &amp; Checkout</button>
+      </div>
+
+      <div class="card hidden" id="orderCard">
+        <h3>Live Order <span id="orderStatusPill" class="status-pill">PLACED</span></h3>
+        <div id="orderMeta" class="muted" style="line-height:1.6; margin-bottom:10px; white-space:pre-line;"></div>
+        <button id="cancelOrderBtn" class="btn-danger btn-sm hidden" style="width:100%">Cancel Order</button>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Auth Modal -->
+  <div class="overlay hidden" id="authOverlay">
+    <div class="modal">
+      <h2>Welcome to Twiggy Genie</h2>
+      <div class="tabs">
+        <button id="tabLogin" class="btn-primary" type="button">Login</button>
+        <button id="tabSignup" class="btn-ghost" type="button">Sign Up</button>
+      </div>
+      <label>Email <input id="authEmail" type="email" placeholder="you@example.com" /></label>
+      <label>Password <input id="authPassword" type="password" placeholder="••••••" /></label>
+
+      <div id="signupFields" class="hidden" style="display:flex; flex-direction:column; gap:10px;">
+        <label>City <select id="authCity"></select></label>
+        <label>Delivery Address
+          <input id="authAddress" type="text" placeholder="Flat 4B, Indiranagar 100ft Rd" />
+        </label>
+        <label>Diet <select id="authDiet"></select></label>
+        <label>Default Budget (₹)
+          <input id="authBudget" type="number" value="500" min="100" step="50" />
+        </label>
+        <div>
+          <span class="muted" style="display:block; margin-bottom:6px;">Allergens</span>
+          <div id="authAllergens" class="allergen-grid"></div>
+        </div>
+      </div>
+
+      <div id="authError" class="error-text"></div>
+      <button id="authSubmit" class="btn-primary" type="button">Login</button>
+    </div>
+  </div>
+
+  <!-- Profile Modal -->
+  <div class="overlay hidden" id="profileOverlay">
+    <div class="modal">
+      <h2>Profile Settings</h2>
+      <label>City <select id="profCity"></select></label>
+      <label>Delivery Address
+        <input id="profAddress" type="text" placeholder="Flat 4B, Indiranagar 100ft Rd" />
+      </label>
+      <label>Diet <select id="profDiet"></select></label>
+      <label>Default Budget (₹) <input id="profBudget" type="number" min="100" step="50" /></label>
+      <div>
+        <span class="muted" style="display:block; margin-bottom:6px;">Allergens</span>
+        <div id="profAllergens" class="allergen-grid"></div>
+      </div>
+      <div id="profError" class="error-text"></div>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button id="profClose" class="btn-ghost" type="button">Cancel</button>
+        <button id="profSave" class="btn-primary" type="button">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Checkout Confirm Modal -->
+  <div class="overlay hidden" id="checkoutOverlay">
+    <div class="modal">
+      <h2>Confirm Order</h2>
+      <div id="checkoutDetails" class="muted" style="line-height:1.6; white-space:pre-line;"></div>
+      <label id="highValueWrap" class="hidden" style="flex-direction:row; align-items:center; gap:8px; color:#fcd34d;">
+        <input id="highValueCheck" type="checkbox" />
+        This order is over ₹2,000. I confirm placing it.
+      </label>
+      <div id="checkoutError" class="error-text"></div>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button id="checkoutCancel" class="btn-ghost" type="button">Back</button>
+        <button id="checkoutConfirm" class="btn-primary" type="button">Place Order</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CITIES = ["Bengaluru", "Mumbai", "Chennai", "Delhi", "Pune", "Hyderabad"];
+    const DIETS = ["veg", "jain", "eggetarian", "nonveg"];
+    const ALLERGENS = ["peanut", "tree_nut", "shellfish", "dairy", "gluten", "soy", "egg"];
+
+    let token = localStorage.getItem("twiggy_token") || "";
+    let user = null;
+    let authMode = "login";
+    let activeConfirmation = null;
+    let activeOrderAbort = null;
+    let activeOrderId = null;
+    let browseLoaded = false;
+
+    const $ = (id) => document.getElementById(id);
+
+    function esc(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function populateSelect(el, items) {
+      el.innerHTML = items.map((v) => `<option value="${v}">${v}</option>`).join("");
+    }
+    function buildAllergenPills(container, selected = []) {
+      container.innerHTML = "";
+      ALLERGENS.forEach((a) => {
+        const pill = document.createElement("div");
+        pill.className = "allergen-pill" + (selected.includes(a) ? " active" : "");
+        pill.textContent = a.replace("_", " ");
+        pill.dataset.value = a;
+        pill.onclick = () => pill.classList.toggle("active");
+        container.appendChild(pill);
+      });
+    }
+    function getSelectedAllergens(container) {
+      return [...container.querySelectorAll(".allergen-pill.active")].map((el) => el.dataset.value);
+    }
+
+    populateSelect($("authCity"), CITIES);
+    populateSelect($("authDiet"), DIETS);
+    populateSelect($("profCity"), CITIES);
+    populateSelect($("profDiet"), DIETS);
+    buildAllergenPills($("authAllergens"), []);
+
+    async function api(path, opts = {}) {
+      const headers = { "Content-Type": "application/json", ...(opts.headers || {}) };
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+      const res = await fetch(path, { ...opts, headers });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || data.error || `HTTP ${res.status}`);
+      return data;
+    }
+
+    function updateHeader() {
+      if (!user) return;
+      const al = (user.allergens || []).length ? ` • no ${user.allergens.join(", ")}` : "";
+      const addr = user.address ? ` • ${user.address}` : "";
+      $("profileBadge").textContent = `${user.city} • ${user.diet} • ₹${user.budget}${al}${addr}`;
+      $("profileBadge").title = $("profileBadge").textContent;
+      $("profileBadge").classList.remove("hidden");
+      $("profileBtn").classList.remove("hidden");
+      $("logoutBtn").classList.remove("hidden");
+      $("navTabs").classList.remove("hidden");
+    }
+
+    function switchTab(tab) {
+      const isChat = tab === "chat";
+      $("chatView").classList.toggle("hidden", !isChat);
+      $("browseView").classList.toggle("hidden", isChat);
+      $("navChat").className = isChat ? "btn-primary btn-sm" : "btn-ghost btn-sm";
+      $("navBrowse").className = !isChat ? "btn-primary btn-sm" : "btn-ghost btn-sm";
+      if (!isChat && !browseLoaded) {
+        browseLoaded = true;
+        loadRestaurants();
+      }
+    }
+    $("navChat").onclick = () => switchTab("chat");
+    $("navBrowse").onclick = () => switchTab("browse");
+
+    function addMsg(role, text = "") {
+      const wrap = document.createElement("div");
+      wrap.className = `msg ${role}`;
+      const chips = document.createElement("div");
+      chips.className = "chips";
+      const bubble = document.createElement("div");
+      bubble.className = "bubble";
+      bubble.textContent = text;
+      if (role === "assistant") wrap.appendChild(chips);
+      wrap.appendChild(bubble);
+      $("messages").appendChild(wrap);
+      $("messages").scrollTop = $("messages").scrollHeight;
+      return { wrap, chips, bubble };
+    }
+
+    // --- Cart ---
+    function renderCart(cart) {
+      const items = cart?.items || [];
+      $("cartRest").textContent = cart?.restaurant_name || "";
+      if (!items.length) {
+        $("cartItems").textContent = "Your cart is empty.";
+        $("cartTotalRow").classList.add("hidden");
+        $("previewBtn").classList.add("hidden");
+        return;
+      }
+      $("cartItems").innerHTML = "";
+      items.forEach((it) => {
+        const row = document.createElement("div");
+        row.className = "cart-item";
+        row.innerHTML = `
+          <div>
+            <div>${esc(it.name)}</div>
+            <div class="muted">₹${it.price} × ${it.quantity}</div>
+          </div>
+          <div class="qty-ctrl">
+            <button class="btn-ghost btn-sm" data-d="-1">−</button>
+            <span>${it.quantity}</span>
+            <button class="btn-ghost btn-sm" data-d="1">+</button>
+          </div>
+        `;
+        row.querySelector('[data-d="-1"]').onclick = () => changeQty(it.dish_id, it.quantity - 1);
+        row.querySelector('[data-d="1"]').onclick = () => changeQty(it.dish_id, it.quantity + 1);
+        $("cartItems").appendChild(row);
+      });
+      $("cartTotal").textContent = `₹${cart.total}`;
+      $("cartTotalRow").classList.remove("hidden");
+      $("previewBtn").classList.remove("hidden");
+    }
+
+    async function changeQty(dish_id, quantity) {
+      try {
+        const cart = await api("/api/cart", {
+          method: "POST",
+          body: JSON.stringify({ dish_id, quantity }),
+        });
+        renderCart(cart);
+      } catch (e) {
+        alert(e.message);
+      }
+    }
+
+    // --- M2: Browse Restaurants & Menus ---
+    async function loadRestaurants() {
+      $("browseContent").innerHTML = `<div class="muted">Searching restaurants in ${esc(user?.city)}...</div>`;
+      const params = new URLSearchParams();
+      const q = $("fQuery").value.trim();
+      const cuisine = $("fCuisine").value.trim();
+      const maxPrice = $("fMaxPrice").value.trim();
+      const maxEta = $("fMaxEta").value.trim();
+      const spice = $("fSpice").value;
+      const minRating = $("fMinRating").value.trim();
+      const nearby = $("fNearby").checked;
+
+      if (q) params.set("query", q);
+      if (cuisine) params.set("cuisine", cuisine);
+      if (maxPrice) params.set("max_price", maxPrice);
+      if (spice) params.set("spice_level", spice);
+
+      let url = "/api/restaurants";
+      if (nearby) {
+        url = "/api/restaurants/nearby";
+        params.set("max_distance_km", "2.0");
+      } else {
+        if (maxEta) params.set("max_eta", maxEta);
+        if (minRating) params.set("min_rating", minRating);
+      }
+
+      try {
+        const list = await api(`${url}?${params.toString()}`);
+        if (!Array.isArray(list) || !list.length) {
+          $("browseContent").innerHTML = `<div class="muted">No open restaurants matched your filters and profile (${esc(user?.diet)}).</div>`;
+          return;
+        }
+        const grid = document.createElement("div");
+        grid.className = "rest-grid";
+        list.forEach((r) => {
+          const card = document.createElement("div");
+          card.className = "rest-card";
+          const eta = r.min_eta_minutes != null ? `${r.min_eta_minutes} mins` : "—";
+          const dist = r.distance_km != null ? ` • ${r.distance_km} km` : "";
+          const dishesPreview = (r.matching_dishes || [])
+            .slice(0, 2)
+            .map((d) => `${esc(d.name)} (₹${d.price})`)
+            .join(", ");
+          card.innerHTML = `
+            <h4>
+              <span>${esc(r.name)}</span>
+              <span class="status-pill ${r.is_open === false ? "closed" : ""}">${r.is_open === false ? "CLOSED" : "★ " + (r.rating ?? "")}</span>
+            </h4>
+            <div class="muted">${esc(r.cuisine)} • ~${eta}${dist}</div>
+            ${dishesPreview ? `<div class="muted">${dishesPreview}</div>` : ""}
+            <button class="btn-ghost btn-sm" style="margin-top:auto;">View Menu</button>
+          `;
+          card.querySelector("button").onclick = () => loadMenu(r.id);
+          grid.appendChild(card);
+        });
+        $("browseContent").innerHTML = "";
+        $("browseContent").appendChild(grid);
+      } catch (e) {
+        $("browseContent").innerHTML = `<div class="error-text">${esc(e.message)}</div>`;
+      }
+    }
+
+    async function loadMenu(restaurantId) {
+      $("browseContent").innerHTML = `<div class="muted">Loading menu...</div>`;
+      const params = new URLSearchParams();
+      if ($("fMaxPrice").value.trim()) params.set("max_price", $("fMaxPrice").value.trim());
+      if ($("fSpice").value) params.set("spice_level", $("fSpice").value);
+
+      try {
+        const data = await api(`/api/restaurants/${encodeURIComponent(restaurantId)}/menu?${params.toString()}`);
+        const rest = data.restaurant || {};
+        const dishes = data.dishes || [];
+        const wrap = document.createElement("div");
+        wrap.style.display = "flex";
+        wrap.style.flexDirection = "column";
+        wrap.style.gap = "10px";
+
+        const header = document.createElement("div");
+        header.className = "menu-header";
+        header.innerHTML = `
+          <div>
+            <h3>${esc(rest.name || restaurantId)}</h3>
+            <div class="muted">${esc(rest.cuisine || "")} • ★ ${rest.rating ?? ""} ${rest.is_open === false ? "• CLOSED" : ""}</div>
+          </div>
+          <button class="btn-ghost btn-sm" id="backToRest">← Back</button>
+        `;
+        header.querySelector("#backToRest").onclick = () => loadRestaurants();
+        wrap.appendChild(header);
+
+        if (!dishes.length) {
+          const empty = document.createElement("div");
+          empty.className = "muted";
+          empty.textContent = "No safe dishes match your profile/filters at this restaurant.";
+          wrap.appendChild(empty);
+        } else {
+          dishes.forEach((d) => {
+            const row = document.createElement("div");
+            row.className = "dish-row";
+            const spiceTag = d.spice_label ? ` • ${d.spice_label.replace("_", " ")}` : "";
+            const etaTag = d.eta_minutes ? ` • ~${d.eta_minutes}m` : "";
+            row.innerHTML = `
+              <div>
+                <div style="font-size:14px; font-weight:600;">${esc(d.name)}</div>
+                <div class="muted">₹${d.price}${spiceTag}${etaTag}</div>
+              </div>
+              <button class="btn-primary btn-sm" ${rest.is_open === false ? "disabled" : ""}>Add</button>
+            `;
+            row.querySelector("button").onclick = async () => {
+              await changeQty(d.id, 1);
+            };
+            wrap.appendChild(row);
+          });
+        }
+        $("browseContent").innerHTML = "";
+        $("browseContent").appendChild(wrap);
+      } catch (e) {
+        $("browseContent").innerHTML = `<div class="error-text">${esc(e.message)}</div>`;
+      }
+    }
+
+    $("filterForm").onsubmit = (e) => {
+      e.preventDefault();
+      loadRestaurants();
+    };
+
+    // --- G3: Real SSE Live Order Tracking (Sidebar + Pushed into Chat) ---
+    async function startOrderStream(orderId) {
+      if (activeOrderAbort) activeOrderAbort.abort();
+      activeOrderAbort = new AbortController();
+      activeOrderId = orderId;
+
+      $("orderCard").classList.remove("hidden");
+      $("orderStatusPill").textContent = "CONNECTING";
+      $("orderStatusPill").className = "status-pill";
+      $("orderMeta").textContent = `Order ID: ${orderId}\nConnecting to live tracker...`;
+      $("cancelOrderBtn").classList.remove("hidden");
+
+      try {
+        const res = await fetch(`/api/orders/${encodeURIComponent(orderId)}/stream`, {
+          headers: { Authorization: `Bearer ${token}` },
+          signal: activeOrderAbort.signal,
+        });
+        if (!res.ok) throw new Error(`Stream HTTP ${res.status}`);
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buf = "";
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buf += decoder.decode(value, { stream: true });
+          const parts = buf.split("\n\n");
+          buf = parts.pop();
+
+          for (const part of parts) {
+            const line = part.split("\n").find((l) => l.startsWith("data:"));
+            if (!line) continue;
+            const st = JSON.parse(line.slice(5).trim());
+            if (st.error) {
+              $("orderMeta").textContent = st.error;
+              continue;
+            }
+            const status = st.status || "UNKNOWN";
+            $("orderStatusPill").textContent = status;
+            $("orderStatusPill").className = "status-pill" + (status === "CANCELLED" ? " cancelled" : "");
+            $("orderMeta").textContent =
+              `Order ID: ${st.order_id || orderId}\n` +
+              (st.total != null ? `Total: ₹${st.total}\n` : "") +
+              `Status: ${status}`;
+
+            // G3: Push live status update directly into the chat stream
+            addMsg("assistant status", `Live Order Update (${st.order_id || orderId}): ${status}`);
+
+            if (["DELIVERED", "CANCELLED", "OUT_FOR_DELIVERY"].includes(status)) {
+              $("cancelOrderBtn").classList.add("hidden");
+            }
+          }
+        }
+      } catch (e) {
+        if (e.name !== "AbortError") {
+          $("orderMeta").textContent = `Live tracker disconnected: ${e.message}`;
+        }
+      }
+    }
+
+    $("cancelOrderBtn").onclick = async () => {
+      if (!activeOrderId) return;
+      try {
+        await api(`/api/orders/${encodeURIComponent(activeOrderId)}/cancel`, { method: "POST" });
+        $("orderStatusPill").textContent = "CANCELLED";
+        $("orderStatusPill").className = "status-pill cancelled";
+        $("cancelOrderBtn").classList.add("hidden");
+      } catch (e) {
+        alert(e.message);
+      }
+    };
+
+    // --- Checkout Preview & Confirm ---
+    $("previewBtn").onclick = async () => {
+      $("checkoutError").textContent = "";
+      try {
+        const preview = await api("/api/orders/preview", { method: "POST" });
+        activeConfirmation = preview;
+        const lines = (preview.items || []).map((i) => `${i.quantity}× ${i.name} — ₹${i.price * i.quantity}`);
+        $("checkoutDetails").textContent =
+          `${preview.restaurant_name || ""}\n${lines.join("\n")}\n\nTotal: ₹${preview.total}`;
+        const over2k = Number(preview.total) > 2000;
+        $("highValueWrap").classList.toggle("hidden", !over2k);
+        $("highValueCheck").checked = false;
+        $("checkoutOverlay").classList.remove("hidden");
+      } catch (e) {
+        alert(e.message);
+      }
+    };
+
+    $("checkoutCancel").onclick = () => $("checkoutOverlay").classList.add("hidden");
+    $("checkoutConfirm").onclick = async () => {
+      if (!activeConfirmation) return;
+      const over2k = Number(activeConfirmation.total) > 2000;
+      if (over2k && !$("highValueCheck").checked) {
+        $("checkoutError").textContent = "Please confirm the high-value order checkbox.";
+        return;
+      }
+      try {
+        const res = await api("/api/orders", {
+          method: "POST",
+          body: JSON.stringify({
+            confirmation_id: activeConfirmation.confirmation_id,
+            confirm_high_value: over2k,
+          }),
+        });
+        $("checkoutOverlay").classList.add("hidden");
+        renderCart({ items: [] });
+        switchTab("chat");
+        addMsg("assistant", `Order placed! Tracking ID: ${res.order_id}`);
+        startOrderStream(res.order_id);
+      } catch (e) {
+        $("checkoutError").textContent = e.message;
+      }
+    };
+
+    // --- Genie Chat SSE (G1) ---
+    async function sendChat(text) {
+      if (!text.trim() || !token) return;
+      addMsg("user", text);
+      $("chatInput").value = "";
+      $("sendBtn").disabled = true;
+
+      const { chips, bubble } = addMsg("assistant", "");
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ message: text }),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buf = "";
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buf += decoder.decode(value, { stream: true });
+          const parts = buf.split("\n\n");
+          buf = parts.pop();
+
+          for (const part of parts) {
+            const line = part.split("\n").find((l) => l.startsWith("data:"));
+            if (!line) continue;
+            const ev = JSON.parse(line.slice(5).trim());
+            if (ev.type === "tool_call") {
+              const c = document.createElement("span");
+              c.className = "chip";
+              c.textContent = `${ev.agent} → ${ev.tool}`;
+              chips.appendChild(c);
+            } else if (ev.type === "tool_result") {
+              const c = document.createElement("span");
+              const isErr = String(ev.summary || "").toLowerCase().startsWith("error");
+              c.className = "chip " + (isErr ? "err" : "ok");
+              c.textContent = `${ev.tool}: ${ev.summary}`;
+              chips.appendChild(c);
+            } else if (ev.type === "text") {
+              bubble.textContent += ev.delta;
+              $("messages").scrollTop = $("messages").scrollHeight;
+            } else if (ev.type === "cart_update") {
+              renderCart(ev.cart);
+            } else if (ev.type === "order_placed" && ev.order_id) {
+              startOrderStream(ev.order_id);
+            } else if (ev.type === "error") {
+              bubble.textContent = `Error: ${ev.message}`;
+            }
+          }
+        }
+      } catch (e) {
+        bubble.textContent = `Connection error: ${e.message}`;
+      } finally {
+        $("sendBtn").disabled = false;
+      }
+    }
+
+    function sendQuick(text) { sendChat(text); }
+    $("chatForm").onsubmit = (e) => { e.preventDefault(); sendChat($("chatInput").value); };
+
+    // --- Auth Modal (M1) ---
+    function setAuthMode(mode) {
+      authMode = mode;
+      $("tabLogin").className = mode === "login" ? "btn-primary" : "btn-ghost";
+      $("tabSignup").className = mode === "signup" ? "btn-primary" : "btn-ghost";
+      $("signupFields").classList.toggle("hidden", mode === "login");
+      $("authSubmit").textContent = mode === "login" ? "Login" : "Create Account";
+      $("authError").textContent = "";
+    }
+    $("tabLogin").onclick = () => setAuthMode("login");
+    $("tabSignup").onclick = () => setAuthMode("signup");
+
+    $("authSubmit").onclick = async () => {
+      $("authError").textContent = "";
+      try {
+        const email = $("authEmail").value.trim();
+        const password = $("authPassword").value;
+        const body = authMode === "login"
+          ? { email, password }
+          : {
+              email,
+              password,
+              city: $("authCity").value,
+              address: $("authAddress").value.trim(),
+              diet: $("authDiet").value,
+              budget: Number($("authBudget").value || 500),
+              allergens: getSelectedAllergens($("authAllergens")),
+            };
+        const res = await api(authMode === "login" ? "/api/auth/login" : "/api/auth/signup", {
+          method: "POST", body: JSON.stringify(body),
+        });
+        token = res.token;
+        user = res;
+        localStorage.setItem("twiggy_token", token);
+        $("authOverlay").classList.add("hidden");
+        updateHeader();
+        renderCart(await api("/api/cart"));
+        addMsg("assistant", `Hi! I'm Genie. I'm tuned to ${user.city}, ${user.diet} diet, and a ₹${user.budget} default budget. What are you craving?`);
+      } catch (e) {
+        $("authError").textContent = e.message;
+      }
+    };
+
+    // --- Profile Modal (M1) ---
+    $("profileBtn").onclick = () => {
+      $("profCity").value = user.city;
+      $("profAddress").value = user.address || "";
+      $("profDiet").value = user.diet;
+      $("profBudget").value = user.budget;
+      buildAllergenPills($("profAllergens"), user.allergens || []);
+      $("profError").textContent = "";
+      $("profileOverlay").classList.remove("hidden");
+    };
+    $("profClose").onclick = () => $("profileOverlay").classList.add("hidden");
+    $("profSave").onclick = async () => {
+      try {
+        user = await api("/api/profile", {
+          method: "PATCH",
+          body: JSON.stringify({
+            city: $("profCity").value,
+            address: $("profAddress").value.trim(),
+            diet: $("profDiet").value,
+            budget: Number($("profBudget").value || 500),
+            allergens: getSelectedAllergens($("profAllergens")),
+          }),
+        });
+        updateHeader();
+        browseLoaded = false; // refresh restaurants if city/diet/allergens changed
+        $("profileOverlay").classList.add("hidden");
+      } catch (e) {
+        $("profError").textContent = e.message;
+      }
+    };
+
+    $("logoutBtn").onclick = () => {
+      if (activeOrderAbort) activeOrderAbort.abort();
+      localStorage.removeItem("twiggy_token");
+      location.reload();
+    };
+
+    // --- Boot ---
+    (async () => {
+      if (!token) { $("authOverlay").classList.remove("hidden"); return; }
+      try {
+        user = await api("/api/profile");
+        updateHeader();
+        renderCart(await api("/api/cart"));
+        addMsg("assistant", `Welcome back! Searching open restaurants in ${user.city} (${user.diet}). What can I get you?`);
+      } catch {
+        localStorage.removeItem("twiggy_token");
+        token = "";
+        $("authOverlay").classList.remove("hidden");
+      }
+    })();
+  </script>
+</body>
+</html>
