@@ -305,6 +305,51 @@ async def api_chat(req: ChatReq, bg: BackgroundTasks, user: dict = Depends(curre
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
+class ShareAddReq(BaseModel):
+    dish_id: str
+    quantity: int = 1
+
+
+@app.post("/api/cart/share")
+def api_create_share_link(request: Request, user: dict = Depends(current_user)):
+    cart = db.view_cart(user["id"], catalog)
+    if not cart.get("items"):
+        raise HTTPException(400, "Add at least one item to your cart before sharing.")
+    share = db.create_share_link(user["id"])
+    base = str(request.base_url).rstrip("/")
+    return {
+        "code": share["code"],
+        "share_url": f"{base}/app?share={share['code']}",
+        "expires_at": share["expires_at"],
+    }
+
+
+@app.get("/api/share/{code}")
+def api_get_shared_cart(code: str):
+    host = db.get_share_host(code)
+    if not host:
+        raise HTTPException(404, "Share link not found or expired.")
+    cart = db.view_cart(host["id"], catalog)
+    restaurant_id = cart.get("restaurant_id")
+    menu = catalog.get_menu(restaurant_id, host) if restaurant_id else {"restaurant": None, "dishes": []}
+    return {
+        "code": code,
+        "host_city": host["city"],
+        "host_diet": host["diet"],
+        "cart": cart,
+        "menu": menu,
+    }
+
+
+@app.post("/api/share/{code}/add")
+def api_add_to_shared_cart(code: str, req: ShareAddReq):
+    host = db.get_share_host(code)
+    if not host:
+        raise HTTPException(404, "Share link not found or expired.")
+    res = db.manage_cart(host, req.dish_id, req.quantity, catalog)
+    if "error" in res:
+        raise HTTPException(400, res["error"])
+    return res
 @app.get("/app")
 def serve_frontend():
     return FileResponse("index.html")

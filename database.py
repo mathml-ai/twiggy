@@ -77,6 +77,12 @@ def init_db() -> None:
             recent_json TEXT DEFAULT '[]',
             updated_at REAL
         );
+        CREATE TABLE IF NOT EXISTS shared_carts (
+        code TEXT PRIMARY KEY,
+        host_user_id TEXT NOT NULL,
+        created_at REAL NOT NULL,
+        expires_at REAL NOT NULL
+    )
         """)
         
 
@@ -285,8 +291,49 @@ def get_order_status(user_id: str, order_id: str) -> dict:
         "total": row["total"],
         "items": json.loads(row["items_json"]),
     }
+def get_active_confirmation(user_id: str) -> dict | None:
+    with _conn() as c:
+        row = c.execute(
+            """
+            SELECT id, total, expires_at
+            FROM confirmations
+            WHERE user_id = ? AND used = 0 AND expires_at > ?
+            ORDER BY expires_at DESC
+            LIMIT 1
+            """,
+            (user_id, time.time()),
+        ).fetchone()
+    if not row:
+        return None
+    return {"confirmation_id": row["id"], "total": row["total"], "expires_at": row["expires_at"]}
+def create_share_link(host_user_id: str, ttl_seconds: int = 3600) -> dict:
+    code = f"shr_{secrets.token_hex(4)}"
+    now = time.time()
+    with _conn() as c:
+        c.execute(
+            "INSERT INTO shared_carts (code, host_user_id, created_at, expires_at) VALUES (?, ?, ?, ?)",
+            (code, host_user_id, now, now + ttl_seconds),
+        )
+    return {"code": code, "expires_at": now + ttl_seconds}
 
 
+def get_share_host(code: str) -> dict | None:
+    with _conn() as c:
+        row = c.execute(
+            "SELECT host_user_id, expires_at FROM shared_carts WHERE code = ?",
+            (code,),
+        ).fetchone()
+        if not row or row["expires_at"] < time.time():
+            return None
+        user_row = c.execute(
+            "SELECT * FROM users WHERE id = ?",
+            (row["host_user_id"],),
+        ).fetchone()
+        if not user_row:
+            return None
+        u = dict(user_row)
+        u["allergens"] = json.loads(u.get("allergens") or "[]")
+        return u
 def cancel_order(user_id: str, order_id: str) -> dict:
     live = get_order_status(user_id, order_id)
     if "error" in live:

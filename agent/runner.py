@@ -280,6 +280,13 @@ async def stream_genie_turn(
                 sys_prompt = load_prompt(target, user=user, cart=cart)
 
                 context_prefix = format_conversation_context(user["id"])
+                if target == "cart":
+                    active_conf = db.get_active_confirmation(user["id"])
+                    if active_conf:
+                        context_prefix += (
+                            f"Active pending confirmation from previous turn (internal, do NOT show ID to user): "
+                            f"{json.dumps(active_conf)}\n\n"
+                        )
                 if turn.last_payload is not None or turn.last_summary:
                     context_prefix += (
                         "Verified facts from previous step (internal):\n"

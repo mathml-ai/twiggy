@@ -248,6 +248,13 @@
           <span>Total</span><span id="cartTotal">₹0</span>
         </div>
         <button id="previewBtn" class="btn-primary hidden" style="width:100%">Preview &amp; Checkout</button>
+        <button id="shareCartBtn" class="btn-ghost hidden" style="width:100%; margin-top:8px;">
+          Share Cart with Friends
+        </button>
+        <div id="shareLinkBox" class="hidden" style="margin-top:8px; display:flex; gap:6px;">
+          <input id="shareLinkInput" type="text" readonly style="flex:1; font-size:11px;" />
+          <button id="copyShareBtn" class="btn-ghost btn-sm" type="button">Copy</button>
+        </div>
       </div>
 
       <div class="card hidden" id="orderCard">
@@ -325,6 +332,23 @@
         <button id="checkoutCancel" class="btn-ghost" type="button">Back</button>
         <button id="checkoutConfirm" class="btn-primary" type="button">Place Order</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Friend Share Modal -->
+  <div class="overlay hidden" id="shareOverlay">
+    <div class="modal" style="max-width:560px;">
+      <h2 id="shareTitle">Group Order</h2>
+      <div id="shareMeta" class="muted"></div>
+      <div style="border-top:1px solid var(--border); padding-top:10px;">
+        <strong style="font-size:13px;">Current Group Cart</strong>
+        <div id="shareCartList" class="muted" style="margin-top:6px;"></div>
+      </div>
+      <div style="border-top:1px solid var(--border); padding-top:10px;">
+        <strong style="font-size:13px;">Add Dishes</strong>
+        <div id="shareMenuList" style="display:flex; flex-direction:column; gap:8px; margin-top:8px; max-height:260px; overflow-y:auto;"></div>
+      </div>
+      <div id="shareError" class="error-text"></div>
     </div>
   </div>
 
@@ -433,6 +457,8 @@
         $("cartItems").textContent = "Your cart is empty.";
         $("cartTotalRow").classList.add("hidden");
         $("previewBtn").classList.add("hidden");
+        $("shareCartBtn").classList.add("hidden");
+        $("shareLinkBox").classList.add("hidden");
         return;
       }
       $("cartItems").innerHTML = "";
@@ -457,6 +483,7 @@
       $("cartTotal").textContent = `₹${cart.total}`;
       $("cartTotalRow").classList.remove("hidden");
       $("previewBtn").classList.remove("hidden");
+      $("shareCartBtn").classList.remove("hidden");
     }
 
     async function changeQty(dish_id, quantity) {
@@ -642,7 +669,6 @@
               (st.total != null ? `Total: ₹${st.total}\n` : "") +
               `Status: ${status}`;
 
-            // G3: Push live status update directly into the chat stream
             addMsg("assistant status", `Live Order Update (${st.order_id || orderId}): ${status}`);
 
             if (["DELIVERED", "CANCELLED", "OUT_FOR_DELIVERY"].includes(status)) {
@@ -844,7 +870,7 @@
           }),
         });
         updateHeader();
-        browseLoaded = false; // refresh restaurants if city/diet/allergens changed
+        browseLoaded = false;
         $("profileOverlay").classList.add("hidden");
       } catch (e) {
         $("profError").textContent = e.message;
@@ -857,8 +883,78 @@
       location.reload();
     };
 
+    // --- Friend Link Sharing ---
+    $("shareCartBtn").onclick = async () => {
+      try {
+        const res = await api("/api/cart/share", { method: "POST" });
+        $("shareLinkInput").value = res.share_url;
+        $("shareLinkBox").classList.remove("hidden");
+        navigator.clipboard?.writeText(res.share_url).catch(() => {});
+      } catch (e) {
+        alert(e.message);
+      }
+    };
+
+    $("copyShareBtn").onclick = () => {
+      navigator.clipboard?.writeText($("shareLinkInput").value);
+      $("copyShareBtn").textContent = "Copied!";
+      setTimeout(() => ($("copyShareBtn").textContent = "Copy"), 1500);
+    };
+
+    async function openSharedCartView(code) {
+      $("shareOverlay").classList.remove("hidden");
+      $("shareError").textContent = "";
+      try {
+        const data = await api(`/api/share/${encodeURIComponent(code)}`);
+        const rest = data.menu?.restaurant;
+        $("shareTitle").textContent = rest ? `Group Order • ${rest.name}` : "Group Order";
+        $("shareMeta").textContent = `${data.host_city} • ${data.host_diet} diet • Total: ₹${data.cart?.total ?? 0}`;
+
+        const items = data.cart?.items || [];
+        $("shareCartList").innerHTML = items.length
+          ? items.map((i) => `${i.quantity}× ${esc(i.name)} (₹${i.price * i.quantity})`).join("<br>")
+          : "Cart is empty.";
+
+        const menuEl = $("shareMenuList");
+        menuEl.innerHTML = "";
+        (data.menu?.dishes || []).forEach((d) => {
+          const row = document.createElement("div");
+          row.className = "dish-row";
+          row.innerHTML = `
+            <div>
+              <div style="font-size:13px; font-weight:600;">${esc(d.name)}</div>
+              <div class="muted">₹${d.price}</div>
+            </div>
+            <button class="btn-primary btn-sm" type="button">+ Add</button>
+          `;
+          row.querySelector("button").onclick = async () => {
+            const existing = items.find((i) => i.dish_id === d.id);
+            const nextQty = (existing ? existing.quantity : 0) + 1;
+            try {
+              await api(`/api/share/${encodeURIComponent(code)}/add`, {
+                method: "POST",
+                body: JSON.stringify({ dish_id: d.id, quantity: nextQty }),
+              });
+              openSharedCartView(code);
+            } catch (err) {
+              $("shareError").textContent = err.message;
+            }
+          };
+          menuEl.appendChild(row);
+        });
+      } catch (e) {
+        $("shareError").textContent = e.message;
+      }
+    }
+
     // --- Boot ---
     (async () => {
+      const shareCode = new URLSearchParams(window.location.search).get("share");
+      if (shareCode) {
+        openSharedCartView(shareCode);
+        return;
+      }
+
       if (!token) { $("authOverlay").classList.remove("hidden"); return; }
       try {
         user = await api("/api/profile");
