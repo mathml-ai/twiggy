@@ -112,7 +112,7 @@ class Catalog:
                     "name": sanitize_text(d["name"], max_len=80),
                     "veg_type": _norm(d.get("veg_type", "veg")),
                     "jain_friendly": _to_bool(d.get("jain_friendly", False)),
-                    "spice_level": str(d.get("spice_level", "medium")).strip().lower(),
+                    "spice_level": int(d.get("spice_level",3)),
                     "spice_label": spice_bucket(raw_spice),
                     "allergens": [_norm_allergen(a) for a in raw_allergens],
                     "price": float(d["price"]),
