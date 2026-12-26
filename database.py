@@ -32,7 +32,10 @@ def init_db() -> None:
             address TEXT,
             diet TEXT,
             allergens_json TEXT,
-            budget REAL
+            budget REAL,
+            lat REAL,
+            lng REAL,
+            location_source TEXT DEFAULT 'city_center'
         );
         CREATE TABLE IF NOT EXISTS carts (
             user_id TEXT PRIMARY KEY,
@@ -78,12 +81,23 @@ def init_db() -> None:
             updated_at REAL
         );
         CREATE TABLE IF NOT EXISTS shared_carts (
-        code TEXT PRIMARY KEY,
-        host_user_id TEXT NOT NULL,
-        created_at REAL NOT NULL,
-        expires_at REAL NOT NULL
-    )
+            code TEXT PRIMARY KEY,
+            host_user_id TEXT NOT NULL,
+            created_at REAL NOT NULL,
+            expires_at REAL NOT NULL
+        );
         """)
+
+        # Safe migration for existing twiggy.db files created before lat/lng were added
+        for col_def in (
+            "lat REAL",
+            "lng REAL",
+            "location_source TEXT DEFAULT 'city_center'",
+        ):
+            try:
+                c.execute(f"ALTER TABLE users ADD COLUMN {col_def}")
+            except sqlite3.OperationalError:
+                pass  # column already exists
         
 
 
@@ -100,32 +114,48 @@ def _cart_hash(restaurant_id: str, items: list[dict]) -> str:
 
 
 def create_user(
-    email: str, password: str, city: str, diet: str, allergens: list[str], budget: float = 500.0, address: str = ""
+    email: str,
+    password: str,
+    city: str,
+    diet: str,
+    allergens: list[str],
+    budget: float = 500.0,
+    address: str = "",
+    lat: float | None = None,
+    lng: float | None = None,
+    location_source: str = "city_center",
 ) -> dict:
     uid = f"u_{secrets.token_hex(6)}"
     token = secrets.token_urlsafe(24)
     with _conn() as c:
         c.execute(
-            "INSERT INTO users VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (uid, email, _hash_pw(password), token, city, address or f"Central {city}", diet, json.dumps(allergens), budget),
+            """
+            INSERT INTO users (
+                id, email, password_hash, token, city, address,
+                diet, allergens_json, budget, lat, lng, location_source
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                uid,
+                email,
+                _hash_pw(password),
+                token,
+                city,
+                address or f"Central {city}",
+                diet,
+                json.dumps(allergens),
+                budget,
+                lat,
+                lng,
+                location_source,
+            ),
         )
     return get_user_by_token(token)  # type: ignore
 
 
-def authenticate_user(email: str, password: str) -> dict | None:
-    with _conn() as c:
-        row = c.execute("SELECT * FROM users WHERE email=? AND password_hash=?", (email, _hash_pw(password))).fetchone()
-    return _row_to_user(row) if row else None
-
-
-def get_user_by_token(token: str) -> dict | None:
-    with _conn() as c:
-        row = c.execute("SELECT * FROM users WHERE token=?", (token,)).fetchone()
-    return _row_to_user(row) if row else None
-
-
 def update_user_profile(user_id: str, updates: dict) -> dict:
-    allowed = {"city", "address", "diet", "budget"}
+    allowed = {"city", "address", "diet", "budget", "lat", "lng", "location_source"}
     sets, vals = [], []
     for k, v in updates.items():
         if k in allowed and v is not None:
@@ -144,6 +174,7 @@ def update_user_profile(user_id: str, updates: dict) -> dict:
 
 
 def _row_to_user(row: sqlite3.Row) -> dict:
+    keys = row.keys()
     return {
         "id": row["id"],
         "email": row["email"],
@@ -151,9 +182,26 @@ def _row_to_user(row: sqlite3.Row) -> dict:
         "city": row["city"],
         "address": row["address"],
         "diet": row["diet"],
-        "allergens": json.loads(row["allergens_json"]),
+        "allergens": json.loads(row["allergens_json"] or "[]"),
         "budget": row["budget"],
+        "lat": row["lat"] if "lat" in keys else None,
+        "lng": row["lng"] if "lng" in keys else None,
+        "location_source": (row["location_source"] if "location_source" in keys else None) or "city_center",
     }
+
+def authenticate_user(email: str, password: str) -> dict | None:
+    with _conn() as c:
+        row = c.execute("SELECT * FROM users WHERE email=? AND password_hash=?", (email, _hash_pw(password))).fetchone()
+    return _row_to_user(row) if row else None
+
+
+def get_user_by_token(token: str) -> dict | None:
+    with _conn() as c:
+        row = c.execute("SELECT * FROM users WHERE token=?", (token,)).fetchone()
+    return _row_to_user(row) if row else None
+
+
+
 
 
 def view_cart(user_id: str, catalog: Catalog) -> dict:
@@ -180,22 +228,33 @@ def manage_cart(user: dict, dish_id: str, quantity: int, catalog: Catalog) -> di
     if not rest:
         return {"error": "Restaurant not found."}
 
-    # Code-level guardrail check (only when adding/keeping item)
-    if quantity > 0:
+    cart = view_cart(user["id"], catalog)
+    items = cart["items"]
+
+    if quantity <= 0:
+        # No-op if the dish isn't in the cart; prevents overwriting restaurant_id
+        if not any(x["dish_id"] == dish["id"] for x in items):
+            return cart
+        items = [x for x in items if x["dish_id"] != dish["id"]]
+        target_rest_id = cart["restaurant_id"]
+    else:
+        # Code-level guardrail check (only when adding/keeping item)
         ok, reason = catalog.validate_dish_for_user(dish, rest, user)
         if not ok:
             return {"error": reason}
 
-    cart = view_cart(user["id"], catalog)
-    items = cart["items"]
+        # Enforce single-restaurant cart
+        if cart["restaurant_id"] and cart["restaurant_id"] != rest["id"]:
+            items = []
 
-    # Enforce single-restaurant cart
-    if cart["restaurant_id"] and cart["restaurant_id"] != rest["id"] and quantity > 0:
-        items = []
-
-    items = [x for x in items if x["dish_id"] != dish["id"]]
-    if quantity > 0:
-        items.append({"dish_id": dish["id"], "name": dish["name"], "price": dish["price"], "quantity": quantity})
+        items = [x for x in items if x["dish_id"] != dish["id"]]
+        items.append({
+            "dish_id": dish["id"],
+            "name": dish["name"],
+            "price": dish["price"],
+            "quantity": quantity,
+        })
+        target_rest_id = rest["id"]
 
     with _conn() as c:
         if not items:
@@ -203,7 +262,7 @@ def manage_cart(user: dict, dish_id: str, quantity: int, catalog: Catalog) -> di
         else:
             c.execute(
                 "INSERT OR REPLACE INTO carts VALUES (?, ?, ?, ?)",
-                (user["id"], rest["id"], json.dumps(items), time.time()),
+                (user["id"], target_rest_id, json.dumps(items), time.time()),
             )
     return view_cart(user["id"], catalog)
 
@@ -331,9 +390,7 @@ def get_share_host(code: str) -> dict | None:
         ).fetchone()
         if not user_row:
             return None
-        u = dict(user_row)
-        u["allergens"] = json.loads(u.get("allergens") or "[]")
-        return u
+        return _row_to_user(user_row)
 def cancel_order(user_id: str, order_id: str) -> dict:
     live = get_order_status(user_id, order_id)
     if "error" in live:

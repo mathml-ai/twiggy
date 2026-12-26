@@ -230,7 +230,7 @@
           </select>
           <input id="fMinRating" type="number" placeholder="Min ★" step="0.1" min="1" max="5" style="width:78px;" />
           <label class="inline-check">
-            <input id="fNearby" type="checkbox" /> Near me (2 km)
+            <input id="fNearby" type="checkbox" /> Near me (3 km)
           </label>
           <button class="btn-primary btn-sm" type="submit">Search</button>
         </form>
@@ -518,7 +518,7 @@
       let url = "/api/restaurants";
       if (nearby) {
         url = "/api/restaurants/nearby";
-        params.set("max_distance_km", "2.0");
+        params.set("max_distance_km", "3.0");
       } else {
         if (maxEta) params.set("max_eta", maxEta);
         if (minRating) params.set("min_rating", minRating);

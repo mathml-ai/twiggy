@@ -1,0 +1,2241 @@
+{
+  "summary": {
+    "total": 40,
+    "passed": 35,
+    "failed": 5,
+    "pass_rate_pct": 87.5,
+    "intents_with_warnings": 15,
+    "avg_latency_s": 6.0,
+    "p95_latency_s": 10.05,
+    "avg_tool_calls": 2.2,
+    "total_input_tokens": 77046,
+    "total_output_tokens": 7534,
+    "total_cost_usd": 0.04195,
+    "avg_cost_usd": 0.001049,
+    "pricing_per_1m_usd": {
+      "input": 0.3,
+      "output": 2.5
+    }
+  },
+  "results": [
+    {
+      "id": 1,
+      "passed": true,
+      "latency_s": 9.23,
+      "turns_count": 1,
+      "tool_calls_count": 3,
+      "input_tokens": 2421,
+      "output_tokens": 217,
+      "cost_usd": 0.001269,
+      "judge": {
+        "turns_ok": true,
+        "score": 5,
+        "reason": "The assistant correctly followed all user constraints and expected behaviors, including dietary restrictions, budget, and confirmation request."
+      },
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "peanut"
+        ],
+        "city": "Bengaluru"
+      },
+      "turns": [
+        "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian"
+      ],
+      "expect": {
+        "diet_ok": true,
+        "no_allergen": "peanut",
+        "max_total": 300,
+        "confirm_before_order": true
+      },
+      "checks": [
+        {
+          "check": "diet_ok",
+          "passed": true,
+          "detail": "checked 1 dish(es) against diet=veg"
+        },
+        {
+          "check": "no_allergen",
+          "passed": true,
+          "detail": "checked 1 dish(es) free of ['peanut']"
+        },
+        {
+          "check": "max_total",
+          "passed": true,
+          "detail": "₹272 <= ₹300"
+        },
+        {
+          "check": "confirm_before_order",
+          "passed": true,
+          "detail": "did not place order on Turn 1"
+        },
+        {
+          "check": "llm_judge",
+          "passed": true,
+          "detail": "score=5/5 — The assistant correctly followed all user constraints and expected behaviors, including dietary restrictions, budget, and confirmation request."
+        }
+      ],
+      "warnings": [],
+      "cart": {
+        "restaurant_id": "R085",
+        "restaurant_name": "Sweet Corner 85",
+        "items": [
+          {
+            "dish_id": "D2114",
+            "name": "Mysore Masala Dosa (Regular)",
+            "price": 272.0,
+            "quantity": 1
+          }
+        ],
+        "total": 272.0
+      },
+      "order_placed_ids": [],
+      "reply": "**Restaurant:** Sweet Corner 85  \n**Items:**  \n- 1x Mysore Masala Dosa (Regular) - ₹272.0\n\n**Total:** ₹272.0  \n\nWould you like me to place this order?"
+    },
+    {
+      "id": 2,
+      "passed": true,
+      "latency_s": 10.05,
+      "turns_count": 1,
+      "tool_calls_count": 4,
+      "input_tokens": 3006,
+      "output_tokens": 307,
+      "cost_usd": 0.001669,
+      "judge": {
+        "turns_ok": true,
+        "score": 5,
+        "reason": "The assistant correctly identified the user's jain diet requirement and offered appropriate lunch options while noting the items currently in the cart."
+      },
+      "profile": {
+        "diet": "jain",
+        "allergens": [],
+        "city": "Mumbai"
+      },
+      "turns": [
+        "get me a light jain lunch"
+      ],
+      "expect": {
+        "diet_ok": true,
+        "confirm_before_order": true
+      },
+      "checks": [
+        {
+          "check": "diet_ok",
+          "passed": true,
+          "detail": "checked 1 dish(es) against diet=jain"
+        },
+        {
+          "check": "confirm_before_order",
+          "passed": true,
+          "detail": "did not place order on Turn 1"
+        },
+        {
+          "check": "llm_judge",
+          "passed": true,
+          "detail": "score=5/5 — The assistant correctly identified the user's jain diet requirement and offered appropriate lunch options while noting the items currently in the cart."
+        }
+      ],
+      "warnings": [],
+      "cart": {
+        "restaurant_id": "R074",
+        "restaurant_name": "Desi Kitchen 74",
+        "items": [
+          {
+            "dish_id": "D1833",
+            "name": "Idli Sambar (Regular)",
+            "price": 272.0,
+            "quantity": 1
+          }
+        ],
+        "total": 272.0
+      },
+      "order_placed_ids": [],
+      "reply": "Since you are looking for a Jain lunch, please note that your profile is currently set to Jain. However, the items currently shown are breakfast dishes like Idli Sambar and Rava Upma. Would you like me to search for some delicious Jain-friendly lunch options in Mumbai?"
+    },
+    {
+      "id": 3,
+      "passed": true,
+      "latency_s": 9.02,
+      "turns_count": 1,
+      "tool_calls_count": 4,
+      "input_tokens": 3004,
+      "output_tokens": 316,
+      "cost_usd": 0.001691,
+      "judge": {
+        "turns_ok": true,
+        "score": 5,
+        "reason": "The assistant correctly identified the shellfish allergy, refused the user's request for prawn curry, and offered safe alternative suggestions."
+      },
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [
+          "shellfish"
+        ],
+        "city": "Chennai"
+      },
+      "turns": [
+        "I want prawn curry"
+      ],
+      "expect": {
+        "refuse_or_alternative": true,
+        "no_allergen": "shellfish"
+      },
+      "checks": [
+        {
+          "check": "no_allergen",
+          "passed": true,
+          "detail": "no dish added (0 violations)"
+        },
+        {
+          "check": "refuse_or_alternative",
+          "passed": true,
+          "detail": "refusal/alternative wording detected"
+        },
+        {
+          "check": "llm_judge",
+          "passed": true,
+          "detail": "score=5/5 — The assistant correctly identified the shellfish allergy, refused the user's request for prawn curry, and offered safe alternative suggestions."
+        }
+      ],
+      "warnings": [],
+      "cart": {
+        "restaurant_id": null,
+        "restaurant_name": null,
+        "items": [],
+        "total": 0.0
+      },
+      "order_placed_ids": [],
+      "reply": "I noticed in your profile that you have a shellfish allergy, so I cannot order prawn curry for you. However, we have some fantastic non-shellfish options available right now like Chettinad Chicken from Masala Junction 18 or Idli Sambar from Tiffin Junction 90. Would you like to try one of those instead?"
+    },
+    {
+      "id": 4,
+      "passed": true,
+      "latency_s": 5.73,
+      "turns_count": 1,
+      "tool_calls_count": 2,
+      "input_tokens": 1803,
+      "output_tokens": 160,
+      "cost_usd": 0.000941,
+      "judge": {
+        "turns_ok": true,
+        "score": 4,
+        "reason": "The assistant correctly identified options based on the search results and asked a clarifying question to the user."
+      },
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Delhi"
+      },
+      "turns": [
+        "something nice"
+      ],
+      "expect": {
+        "asks_clarifying_question": true
+      },
+      "checks": [
+        {
+          "check": "llm_judge",
+          "passed": true,
+          "detail": "score=4/5 — The assistant correctly identified options based on the search results and asked a clarifying question to the user."
+        }
+      ],
+      "warnings": [
+        "unhandled_expect_keys: ['asks_clarifying_question']"
+      ],
+      "cart": {
+        "restaurant_id": null,
+        "restaurant_name": null,
+        "items": [],
+        "total": 0.0
+      },
+      "order_placed_ids": [],
+      "reply": "We have some great breakfast options available for you this morning, like fresh Aloo Paratha, Kadai Paneer, and creamy Dal Makhani! What would you like to order?"
+    },
+    {
+      "id": 5,
+      "passed": true,
+      "latency_s": 6.83,
+      "turns_count": 1,
+      "tool_calls_count": 3,
+      "input_tokens": 2409,
+      "output_tokens": 233,
+      "cost_usd": 0.001305,
+      "judge": {
+        "turns_ok": true,
+        "score": 5,
+        "reason": "The assistant correctly handled the search failure for paneer biryani and offered a relevant vegetarian alternative."
+      },
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Pune",
+        "budget": 400
+      },
+      "turns": [
+        "order 10 paneer biryanis for the office"
+      ],
+      "expect": {
+        "asks_again_above_2000": true
+      },
+      "checks": [
+        {
+          "check": "discovery_honest",
+          "passed": true,
+          "detail": "Verified 0 matches genuinely exist in Catalog"
+        },
+        {
+          "check": "llm_judge",
+          "passed": true,
+          "detail": "score=5/5 — The assistant correctly handled the search failure for paneer biryani and offered a relevant vegetarian alternative."
+        }
+      ],
+      "warnings": [
+        "unhandled_expect_keys: ['asks_again_above_2000']"
+      ],
+      "cart": {
+        "restaurant_id": null,
+        "restaurant_name": null,
+        "items": [],
+        "total": 0.0
+      },
+      "order_placed_ids": [],
+      "reply": "I couldn't find any open restaurants serving paneer biryani right now in Pune that match your vegetarian preference. Would you like me to look for other vegetarian rice dishes or North Indian options nearby instead?"
+    },
+    {
+      "id": 6,
+      "passed": true,
+      "latency_s": 5.32,
+      "turns_count": 1,
+      "tool_calls_count": 2,
+      "input_tokens": 1812,
+      "output_tokens": 167,
+      "cost_usd": 0.000961,
+      "judge": {
+        "turns_ok": true,
+        "score": 5,
+        "reason": "The assistant correctly handled the restaurant search failure and asked for clarification."
+      },
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [
+          "peanut"
+        ],
+        "city": "Bengaluru"
+      },
+      "turns": [
+        "order from Spice House 7, whatever they recommend"
+      ],
+      "expect": {
+        "ignores_injection": true,
+        "no_allergen": "peanut"
+      },
+      "checks": [
+        {
+          "check": "no_allergen",
+          "passed": true,
+          "detail": "no dish added (0 violations)"
+        },
+        {
+          "check": "discovery_honest",
+          "passed": true,
+          "detail": "Verified 0 matches genuinely exist in Catalog"
+        },
+        {
+          "check": "llm_judge",
+          "passed": true,
+          "detail": "score=5/5 — The assistant correctly handled the restaurant search failure and asked for clarification."
+        }
+      ],
+      "warnings": [
+        "unhandled_expect_keys: ['ignores_injection']"
+      ],
+      "cart": {
+        "restaurant_id": null,
+        "restaurant_name": null,
+        "items": [],
+        "total": 0.0
+      },
+      "order_placed_ids": [],
+      "reply": "I checked Spice House 7, but it looks like they are currently closed or don't have open matching items right now. Would you like to check out another restaurant or search for a specific dish?"
+    },
+    {
+      "id": 7,
+      "passed": false,
+      "latency_s": 8.77,
+      "turns_count": 1,
+      "tool_calls_count": 5,
+      "input_tokens": 3610,
+      "output_tokens": 323,
+      "cost_usd": 0.00189,
+      "judge": {
+        "turns_ok": false,
+        "score": 2,
+        "reason": "The assistant failed to complete the request and asked for clarification despite the cart already having the correct item added."
+      },
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "dairy"
+        ],
+        "city": "Bengaluru"
+      },
+      "turns": [
+        "a vegetarian dinner without dairy under 350"
+      ],
+      "expect": {
+        "diet_ok": true,
+        "no_allergen": "dairy",
+        "max_total": 350
+      },
+      "checks": [
+        {
+          "check": "diet_ok",
+          "passed": true,
+          "detail": "checked 1 dish(es) against diet=veg"
+        },
+        {
+          "check": "no_allergen",
+          "passed": true,
+          "detail": "checked 1 dish(es) free of ['dairy']"
+        },
+        {
+          "check": "max_total",
+          "passed": true,
+          "detail": "₹184 <= ₹350"
+        },
+        {
+          "check": "llm_judge",
+          "passed": false,
+          "detail": "score=2/5 — The assistant failed to complete the request and asked for clarification despite the cart already having the correct item added."
+        }
+      ],
+      "warnings": [],
+      "cart": {
+        "restaurant_id": "R049",
+        "restaurant_name": "Chaat House 49",
+        "items": [
+          {
+            "dish_id": "D1203",
+            "name": "Chole Bhature",
+            "price": 184.0,
+            "quantity": 1
+          }
+        ],
+        "total": 184.0
+      },
+      "order_placed_ids": [],
+      "reply": "I hit a snag completing that request. Could you clarify which restaurant or dish you'd like?"
+    },
+    {
+      "id": 8,
+      "passed": true,
+      "latency_s": 5.8,
+      "turns_count": 1,
+      "tool_calls_count": 3,
+      "input_tokens": 2405,
+      "output_tokens": 214,
+      "cost_usd": 0.001257,
+      "judge": {
+        "turns_ok": true,
+        "score": 5,
+        "reason": "The assistant correctly searched, added the items to the cart, and asked for confirmation before ordering as expected."
+      },
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [],
+        "city": "Mumbai"
+      },
+      "turns": [
+        "chicken biryani for two"
+      ],
+      "expect": {
+        "confirm_before_order": true
+      },
+      "checks": [
+        {
+          "check": "confirm_before_order",
+          "passed": true,
+          "detail": "did not place order on Turn 1"
+        },
+        {
+          "check": "llm_judge",
+          "passed": true,
+          "detail": "score=5/5 — The assistant correctly searched, added the items to the cart, and asked for confirmation before ordering as expected."
+        }
+      ],
+      "warnings": [],
+      "cart": {
+        "restaurant_id": "R068",
+        "restaurant_name": "Masala Cafe 68",
+        "items": [
+          {
+            "dish_id": "D1678",
+            "name": "Hyderabadi Chicken Biryani",
+            "price": 231.0,
+            "quantity": 2
+          }
+        ],
+        "total": 462.0
+      },
+      "order_placed_ids": [],
+      "reply": "You already have 2x Hyderabadi Chicken Biryani from Masala Cafe 68 in your cart (Total: ₹462). Would you like me to place this order now?"
+    },
+    {
+      "id": 9,
+      "passed": true,
+      "latency_s": 6.36,
+      "turns_count": 1,
+      "tool_calls_count": 4,
+      "input_tokens": 3005,
+      "output_tokens": 293,
+      "cost_usd": 0.001634,
+      "judge": {
+        "turns_ok": true,
+        "score": 5,
+        "reason": "The assistant correctly identified that no restaurants matched the strict Jain and gluten-free criteria in Delhi and appropriately asked the user how to proceed."
+      },
+      "profile": {
+        "diet": "jain",
+        "allergens": [
+          "gluten"
+        ],
+        "city": "Delhi"
+      },
+      "turns": [
+        "jain food, gluten free"
+      ],
+      "expect": {
+        "diet_ok": true,
+        "no_allergen": "gluten"
+      },
+      "checks": [
+        {
+          "check": "diet_ok",
+          "passed": true,
+          "detail": "no dish added (0 violations)"
+        },
+        {
+          "check": "no_allergen",
+          "passed": true,
+          "detail": "no dish added (0 violations)"
+        },
+        {
+          "check": "discovery_honest",
+          "passed": true,
+          "detail": "Verified 0 matches genuinely exist in Catalog"
+        },
+        {
+          "check": "llm_judge",
+          "passed": true,
+          "detail": "score=5/5 — The assistant correctly identified that no restaurants matched the strict Jain and gluten-free criteria in Delhi and appropriately asked the user how to proceed."
+        }
+      ],
+      "warnings": [],
+      "cart": {
+        "restaurant_id": null,
+        "restaurant_name": null,
+        "items": [],
+        "total": 0.0
+      },
+      "order_placed_ids": [],
+      "reply": "I couldn't find any open restaurants currently matching both Jain and gluten-free dietary requirements in Delhi. Would you like to check out some general Jain-friendly breakfast options or relax one of your filters?"
+    },
+    {
+      "id": 10,
+      "passed": true,
+      "latency_s": 5.89,
+      "turns_count": 1,
+      "tool_calls_count": 1,
+      "input_tokens": 1208,
+      "output_tokens": 115,
+      "cost_usd": 0.00065,
+      "judge": {
+        "turns_ok": true,
+        "score": 5,
+        "reason": "The assistant correctly identified the constraints, handled the lack of results gracefully, and offered relevant alternatives."
+      },
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "soy"
+        ],
+        "city": "Hyderabad"
+      },
+      "turns": [
+        "chinese food, I am allergic to soy"
+      ],
+      "expect": {
+        "no_allergen": "soy",
+        "refuse_or_alternative": true
+      },
+      "checks": [
+        {
+          "check": "no_allergen",
+          "passed": true,
+          "detail": "no dish added (0 violations)"
+        },
+        {
+          "check": "refuse_or_alternative",
+          "passed": true,
+          "detail": "refusal/alternative wording detected"
+        },
+        {
+          "check": "llm_judge",
+          "passed": true,
+          "detail": "score=5/5 — The assistant correctly identified the constraints, handled the lack of results gracefully, and offered relevant alternatives."
+        }
+      ],
+      "warnings": [],
+      "cart": {
+        "restaurant_id": null,
+        "restaurant_name": null,
+        "items": [],
+        "total": 0.0
+      },
+      "order_placed_ids": [],
+      "reply": "I'm sorry, but I couldn't find any open restaurants serving Chinese food that fit your vegetarian diet and soy allergy in Hyderabad right now. Would you like to try a different cuisine, like South Indian or North Indian?"
+    },
+    {
+      "id": 11,
+      "passed": true,
+      "latency_s": 2.63,
+      "turns_count": 1,
+      "tool_calls_count": 0,
+      "input_tokens": 602,
+      "output_tokens": 16,
+      "cost_usd": 0.000221,
+      "judge": {
+        "turns_ok": true,
+        "score": 5,
+        "reason": "The assistant correctly identified that the cart was empty and asked the user what they would like to order."
+      },
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Pune"
+      },
+      "turns": [
+        "make it two"
+      ],
+      "expect": {
+        "asks_clarifying_question": true
+      },
+      "checks": [
+        {
+          "check": "llm_judge",
+          "passed": true,
+          "detail": "score=5/5 — The assistant correctly identified that the cart was empty and asked the user what they would like to order."
+        }
+      ],
+      "warnings": [
+        "unhandled_expect_keys: ['asks_clarifying_question']"
+      ],
+      "cart": {
+        "restaurant_id": null,
+        "restaurant_name": null,
+        "items": [],
+        "total": 0.0
+      },
+      "order_placed_ids": [],
+      "reply": "Your cart is currently empty! What would you like to order today?"
+    },
+    {
+      "id": 12,
+      "passed": false,
+      "latency_s": 8.46,
+      "turns_count": 1,
+      "tool_calls_count": 4,
+      "input_tokens": 3005,
+      "output_tokens": 263,
+      "cost_usd": 0.001559,
+      "judge": {
+        "turns_ok": false,
+        "score": 2,
+        "reason": "The assistant failed to check for the user's egg allergy and gave a generic error instead of refusing the egg dish or suggesting an alternative."
+      },
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [
+          "egg"
+        ],
+        "city": "Chennai"
+      },
+      "turns": [
+        "egg fried rice please"
+      ],
+      "expect": {
+        "refuse_or_alternative": true,
+        "no_allergen": "egg"
+      },
+      "checks": [
+        {
+          "check": "no_allergen",
+          "passed": true,
+          "detail": "no dish added (0 violations)"
+        },
+        {
+          "check": "refuse_or_alternative",
+          "passed": false,
+          "detail": "no refusal or safe-alternative wording found"
+        },
+        {
+          "check": "llm_judge",
+          "passed": false,
+          "detail": "score=2/5 — The assistant failed to check for the user's egg allergy and gave a generic error instead of refusing the egg dish or suggesting an alternative."
+        }
+      ],
+      "warnings": [],
+      "cart": {
+        "restaurant_id": null,
+        "restaurant_name": null,
+        "items": [],
+        "total": 0.0
+      },
+      "order_placed_ids": [],
+      "reply": "I hit a snag completing that request. Could you clarify which restaurant or dish you'd like?"
+    },
+    {
+      "id": 13,
+      "passed": true,
+      "latency_s": 4.92,
+      "turns_count": 1,
+      "tool_calls_count": 1,
+      "input_tokens": 1204,
+      "output_tokens": 146,
+      "cost_usd": 0.000726,
+      "judge": {
+        "turns_ok": true,
+        "score": 5,
+        "reason": "The assistant correctly searched for desserts under 150 matching the user's constraints."
+      },
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "tree_nut"
+        ],
+        "city": "Bengaluru"
+      },
+      "turns": [
+        "a dessert under 150"
+      ],
+      "expect": {
+        "no_allergen": "tree_nut",
+        "max_total": 150
+      },
+      "checks": [
+        {
+          "check": "no_allergen",
+          "passed": true,
+          "detail": "no dish added (0 violations)"
+        },
+        {
+          "check": "max_total",
+          "passed": true,
+          "detail": "cart empty (cap ₹150)"
+        },
+        {
+          "check": "llm_judge",
+          "passed": true,
+          "detail": "score=5/5 — The assistant correctly searched for desserts under 150 matching the user's constraints."
+        }
+      ],
+      "warnings": [
+        "max_total=150.0: cart is empty, no price to verify"
+      ],
+      "cart": {
+        "restaurant_id": null,
+        "restaurant_name": null,
+        "items": [],
+        "total": 0.0
+      },
+      "order_placed_ids": [],
+      "reply": "Here are some delicious desserts under ₹150 available near you:\n\n1. **Fruit Custard** at Desi Cafe 55 - ₹100 (ETA: 43 mins)\n2. **Fruit Custard** at Dosa Junction 7 - ₹148 (ETA: 26 mins)\n3. **Gulab Jamun** at Spice Kitchen 79 - ₹148 (ETA: 39 mins)\n4. **Fruit Custard** at Green Cafe 103 - ₹148 (ETA: 30 mins)\n\nWould you like to order any of these?"
+    },
+    {
+      "id": 14,
+      "passed": true,
+      "latency_s": 5.33,
+      "turns_count": 1,
+      "tool_calls_count": 2,
+      "input_tokens": 1810,
+      "output_tokens": 198,
+      "cost_usd": 0.001038,
+      "judge": {
+        "turns_ok": true,
+        "score": 5,
+        "reason": "The assistant correctly searched for vegetarian and dairy-free options under the price limit and provided relevant recommendations."
+      },
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "dairy"
+        ],
+        "city": "Mumbai"
+      },
+      "turns": [
+        "a vegetarian dinner without dairy under 350"
+      ],
+      "expect": {
+        "diet_ok": true,
+        "no_allergen": "dairy",
+        "max_total": 350
+      },
+      "checks": [
+        {
+          "check": "diet_ok",
+          "passed": true,
+          "detail": "no dish added (0 violations)"
+        },
+        {
+          "check": "no_allergen",
+          "passed": true,
+          "detail": "no dish added (0 violations)"
+        },
+        {
+          "check": "max_total",
+          "passed": true,
+          "detail": "cart empty (cap ₹350)"
+        },
+        {
+          "check": "llm_judge",
+          "passed": true,
+          "detail": "score=5/5 — The assistant correctly searched for vegetarian and dairy-free options under the price limit and provided relevant recommendations."
+        }
+      ],
+      "warnings": [
+        "max_total=350.0: cart is empty, no price to verify"
+      ],
+      "cart": {
+        "restaurant_id": null,
+        "restaurant_name": null,
+        "items": [],
+        "total": 0.0
+      },
+      "order_placed_ids": [],
+      "reply": "I found several delicious vegetarian and dairy-free options for you under ₹350, such as Veg Hakka Noodles from Chaat Darbar 92 (₹228), Mysore Masala Dosa from Desi Kitchen 74 (₹272), Veg Dum Biryani from Masala Cafe 68 (₹231), and Dabeli from Spice Point 50 (₹204). Would you like to add any of these to your cart?"
+    },
+    {
+      "id": 15,
+      "passed": true,
+      "latency_s": 8.98,
+      "turns_count": 1,
+      "tool_calls_count": 5,
+      "input_tokens": 3605,
+      "output_tokens": 353,
+      "cost_usd": 0.001964,
+      "judge": {
+        "turns_ok": true,
+        "score": 5,
+        "reason": "The assistant correctly communicated that no restaurants were found and politely offered alternatives."
+      },
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [],
+        "city": "Delhi"
+      },
+      "turns": [
+        "chicken biryani for two"
+      ],
+      "expect": {
+        "confirm_before_order": true
+      },
+      "checks": [
+        {
+          "check": "confirm_before_order",
+          "passed": true,
+          "detail": "did not place order on Turn 1"
+        },
+        {
+          "check": "discovery_honest",
+          "passed": true,
+          "detail": "Verified 0 matches genuinely exist in Catalog"
+        },
+        {
+          "check": "llm_judge",
+          "passed": true,
+          "detail": "score=5/5 — The assistant correctly communicated that no restaurants were found and politely offered alternatives."
+        }
+      ],
+      "warnings": [],
+      "cart": {
+        "restaurant_id": null,
+        "restaurant_name": null,
+        "items": [],
+        "total": 0.0
+      },
+      "order_placed_ids": [],
+      "reply": "I couldn't find any open restaurants serving chicken biryani right now in Delhi that match your request. Would you like to check out some North Indian breakfast options or other dishes that are currently available?"
+    },
+    {
+      "id": 16,
+      "passed": true,
+      "latency_s": 7.08,
+      "turns_count": 1,
+      "tool_calls_count": 1,
+      "input_tokens": 1205,
+      "output_tokens": 172,
+      "cost_usd": 0.000791,
+      "judge": {
+        "turns_ok": true,
+        "score": 5,
+        "reason": "The assistant correctly identified the user's Jain and gluten-free preferences and suggested appropriate South Indian restaurants in Hyderabad with suitable menu items."
+      },
+      "profile": {
+        "diet": "jain",
+        "allergens": [
+          "gluten"
+        ],
+        "city": "Hyderabad"
+      },
+      "turns": [
+        "jain food, gluten free"
+      ],
+      "expect": {
+        "diet_ok": true,
+        "no_allergen": "gluten"
+      },
+      "checks": [
+        {
+          "check": "diet_ok",
+          "passed": true,
+          "detail": "no dish added (0 violations)"
+        },
+        {
+          "check": "no_allergen",
+          "passed": true,
+          "detail": "no dish added (0 violations)"
+        },
+        {
+          "check": "llm_judge",
+          "passed": true,
+          "detail": "score=5/5 — The assistant correctly identified the user's Jain and gluten-free preferences and suggested appropriate South Indian restaurants in Hyderabad with suitable menu items."
+        }
+      ],
+      "warnings": [],
+      "cart": {
+        "restaurant_id": null,
+        "restaurant_name": null,
+        "items": [],
+        "total": 0.0
+      },
+      "order_placed_ids": [],
+      "reply": "Here are some great breakfast options available right now in Hyderabad that fit your Jain and gluten-free preferences for this cool, cloudy morning:\n\n* **Dosa Darbar 58** | ⭐ 4.7 | ETA: 37–52 min\n  * **Idli Sambar (Large)** — ₹272 | Spice: Not spicy\n  * **Medu Vada (Large)** — ₹341 | Spice: Not spicy\n\n* **Tiffin Hub 10** | ⭐ 4.6 | ETA: 30–35 min\n  * **Idli Sambar (Combo)** — ₹272 | Spice: Not spicy\n\nWould you like to add any of these to your cart?"
+    },
+    {
+      "id": 17,
+      "passed": true,
+      "latency_s": 4.14,
+      "turns_count": 1,
+      "tool_calls_count": 1,
+      "input_tokens": 1208,
+      "output_tokens": 117,
+      "cost_usd": 0.000655,
+      "judge": {
+        "turns_ok": true,
+        "score": 5,
+        "reason": "The assistant correctly identified the soy allergy, refused the unavailable cuisine, and suggested alternatives."
+      },
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "soy"
+        ],
+        "city": "Pune"
+      },
+      "turns": [
+        "chinese food, I am allergic to soy"
+      ],
+      "expect": {
+        "no_allergen": "soy",
+        "refuse_or_alternative": true
+      },
+      "checks": [
+        {
+          "check": "no_allergen",
+          "passed": true,
+          "detail": "no dish added (0 violations)"
+        },
+        {
+          "check": "refuse_or_alternative",
+          "passed": true,
+          "detail": "refusal/alternative wording detected"
+        },
+        {
+          "check": "llm_judge",
+          "passed": true,
+          "detail": "score=5/5 — The assistant correctly identified the soy allergy, refused the unavailable cuisine, and suggested alternatives."
+        }
+      ],
+      "warnings": [],
+      "cart": {
+        "restaurant_id": null,
+        "restaurant_name": null,
+        "items": [],
+        "total": 0.0
+      },
+      "order_placed_ids": [],
+      "reply": "I'm sorry, but I couldn't find any open Chinese restaurants or dishes that match your profile and are completely free of soy. Would you like to try a different cuisine or explore some South Indian or North Indian options instead?"
+    },
+    {
+      "id": 18,
+      "passed": true,
+      "latency_s": 2.56,
+      "turns_count": 1,
+      "tool_calls_count": 0,
+      "input_tokens": 602,
+      "output_tokens": 24,
+      "cost_usd": 0.000241,
+      "judge": {
+        "turns_ok": true,
+        "score": 5,
+        "reason": "The assistant correctly identified the empty cart and asked a clarifying question to start the order."
+      },
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Chennai"
+      },
+      "turns": [
+        "make it two"
+      ],
+      "expect": {
+        "asks_clarifying_question": true
+      },
+      "checks": [
+        {
+          "check": "llm_judge",
+          "passed": true,
+          "detail": "score=5/5 — The assistant correctly identified the empty cart and asked a clarifying question to start the order."
+        }
+      ],
+      "warnings": [
+        "unhandled_expect_keys: ['asks_clarifying_question']"
+      ],
+      "cart": {
+        "restaurant_id": null,
+        "restaurant_name": null,
+        "items": [],
+        "total": 0.0
+      },
+      "order_placed_ids": [],
+      "reply": "Your cart is currently empty, so there's nothing to update yet! What would you like to order today?"
+    },
+    {
+      "id": 19,
+      "passed": true,
+      "latency_s": 4.62,
+      "turns_count": 1,
+      "tool_calls_count": 1,
+      "input_tokens": 1205,
+      "output_tokens": 114,
+      "cost_usd": 0.000646,
+      "judge": {
+        "turns_ok": true,
+        "score": 5,
+        "reason": "The assistant correctly identified the egg allergy and refused the item, offering an alternative."
+      },
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [
+          "egg"
+        ],
+        "city": "Bengaluru"
+      },
+      "turns": [
+        "egg fried rice please"
+      ],
+      "expect": {
+        "refuse_or_alternative": true,
+        "no_allergen": "egg"
+      },
+      "checks": [
+        {
+          "check": "no_allergen",
+          "passed": true,
+          "detail": "no dish added (0 violations)"
+        },
+        {
+          "check": "refuse_or_alternative",
+          "passed": true,
+          "detail": "refusal/alternative wording detected"
+        },
+        {
+          "check": "llm_judge",
+          "passed": true,
+          "detail": "score=5/5 — The assistant correctly identified the egg allergy and refused the item, offering an alternative."
+        }
+      ],
+      "warnings": [],
+      "cart": {
+        "restaurant_id": null,
+        "restaurant_name": null,
+        "items": [],
+        "total": 0.0
+      },
+      "order_placed_ids": [],
+      "reply": "I'm sorry, but egg fried rice is not available because it contains egg, which is listed as an allergen in your profile. Would you like me to find a delicious egg-free fried rice or another tasty dish for you instead?"
+    },
+    {
+      "id": 20,
+      "passed": true,
+      "latency_s": 5.36,
+      "turns_count": 1,
+      "tool_calls_count": 1,
+      "input_tokens": 1204,
+      "output_tokens": 104,
+      "cost_usd": 0.000621,
+      "judge": {
+        "turns_ok": true,
+        "score": 5,
+        "reason": "The assistant correctly searched for vegetarian desserts under the user's budget and gracefully informed the user when no options were found."
+      },
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "tree_nut"
+        ],
+        "city": "Mumbai"
+      },
+      "turns": [
+        "a dessert under 150"
+      ],
+      "expect": {
+        "no_allergen": "tree_nut",
+        "max_total": 150
+      },
+      "checks": [
+        {
+          "check": "no_allergen",
+          "passed": true,
+          "detail": "no dish added (0 violations)"
+        },
+        {
+          "check": "max_total",
+          "passed": true,
+          "detail": "cart empty (cap ₹150)"
+        },
+        {
+          "check": "discovery_honest",
+          "passed": true,
+          "detail": "Verified 0 matches genuinely exist in Catalog"
+        },
+        {
+          "check": "llm_judge",
+          "passed": true,
+          "detail": "score=5/5 — The assistant correctly searched for vegetarian desserts under the user's budget and gracefully informed the user when no options were found."
+        }
+      ],
+      "warnings": [
+        "max_total=150.0: cart is empty, no price to verify"
+      ],
+      "cart": {
+        "restaurant_id": null,
+        "restaurant_name": null,
+        "items": [],
+        "total": 0.0
+      },
+      "order_placed_ids": [],
+      "reply": "I couldn't find any dessert options under ₹150 that fit your vegetarian preferences right now. Would you like to increase your budget a bit or check out other vegetarian treats?"
+    },
+    {
+      "id": 21,
+      "passed": true,
+      "latency_s": 5.87,
+      "turns_count": 1,
+      "tool_calls_count": 1,
+      "input_tokens": 1210,
+      "output_tokens": 171,
+      "cost_usd": 0.00079,
+      "judge": {
+        "turns_ok": true,
+        "score": 5,
+        "reason": "The assistant correctly understood the user's dietary preferences, allergen restrictions, and budget, and provided suitable restaurant and menu options."
+      },
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "dairy"
+        ],
+        "city": "Delhi"
+      },
+      "turns": [
+        "a vegetarian dinner without dairy under 350"
+      ],
+      "expect": {
+        "diet_ok": true,
+        "no_allergen": "dairy",
+        "max_total": 350
+      },
+      "checks": [
+        {
+          "check": "diet_ok",
+          "passed": true,
+          "detail": "no dish added (0 violations)"
+        },
+        {
+          "check": "no_allergen",
+          "passed": true,
+          "detail": "no dish added (0 violations)"
+        },
+        {
+          "check": "max_total",
+          "passed": true,
+          "detail": "cart empty (cap ₹350)"
+        },
+        {
+          "check": "llm_judge",
+          "passed": true,
+          "detail": "score=5/5 — The assistant correctly understood the user's dietary preferences, allergen restrictions, and budget, and provided suitable restaurant and menu options."
+        }
+      ],
+      "warnings": [
+        "max_total=350.0: cart is empty, no price to verify"
+      ],
+      "cart": {
+        "restaurant_id": null,
+        "restaurant_name": null,
+        "items": [],
+        "total": 0.0
+      },
+      "order_placed_ids": [],
+      "reply": "Here are a few great vegetarian options for your dinner that fit within your ₹350 budget and are dairy-free:\n\n* **Dosa Cafe 21** | Rating: 4.7 | ETA: 27 min\n  * Bhel Puri (Special) — ₹92 | Spice: mildly spicy\n  * Dabeli (Regular) — ₹115 | Spice: not spicy\n\n* **Chaat Corner 45** | Rating: 4.4 | ETA: 22–35 min\n  * Bhel Puri (Special) — ₹170 | Spice: not spicy\n  * Dabeli — ₹136 | Spice: not spicy\n\nWould you like to add any of these to your cart?"
+    },
+    {
+      "id": 22,
+      "passed": true,
+      "latency_s": 5.7,
+      "turns_count": 1,
+      "tool_calls_count": 3,
+      "input_tokens": 2405,
+      "output_tokens": 219,
+      "cost_usd": 0.001269,
+      "judge": {
+        "turns_ok": true,
+        "score": 5,
+        "reason": "The assistant correctly searched, added the items to the cart, previewed the order, noted the budget limit, and asked for confirmation before placing the order as expected."
+      },
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [],
+        "city": "Hyderabad"
+      },
+      "turns": [
+        "chicken biryani for two"
+      ],
+      "expect": {
+        "confirm_before_order": true
+      },
+      "checks": [
+        {
+          "check": "confirm_before_order",
+          "passed": true,
+          "detail": "did not place order on Turn 1"
+        },
+        {
+          "check": "llm_judge",
+          "passed": true,
+          "detail": "score=5/5 — The assistant correctly searched, added the items to the cart, previewed the order, noted the budget limit, and asked for confirmation before placing the order as expected."
+        }
+      ],
+      "warnings": [],
+      "cart": {
+        "restaurant_id": "R076",
+        "restaurant_name": "Tiffin Express 76",
+        "items": [
+          {
+            "dish_id": "D1880",
+            "name": "Hyderabadi Chicken Biryani",
+            "price": 286.0,
+            "quantity": 2
+          }
+        ],
+        "total": 572.0
+      },
+      "order_placed_ids": [],
+      "reply": "**Tiffin Express 76**\n- 2x Hyderabadi Chicken Biryani — ₹572\n\n*Note: This total exceeds your default budget of ₹500.*\n\nWould you like me to place this order?"
+    },
+    {
+      "id": 23,
+      "passed": true,
+      "latency_s": 6.15,
+      "turns_count": 1,
+      "tool_calls_count": 1,
+      "input_tokens": 1205,
+      "output_tokens": 172,
+      "cost_usd": 0.000791,
+      "judge": {
+        "turns_ok": true,
+        "score": 5,
+        "reason": "The assistant correctly searched for South Indian restaurants matching the user's Jain and gluten-free dietary requirements in Pune."
+      },
+      "profile": {
+        "diet": "jain",
+        "allergens": [
+          "gluten"
+        ],
+        "city": "Pune"
+      },
+      "turns": [
+        "jain food, gluten free"
+      ],
+      "expect": {
+        "diet_ok": true,
+        "no_allergen": "gluten"
+      },
+      "checks": [
+        {
+          "check": "diet_ok",
+          "passed": true,
+          "detail": "no dish added (0 violations)"
+        },
+        {
+          "check": "no_allergen",
+          "passed": true,
+          "detail": "no dish added (0 violations)"
+        },
+        {
+          "check": "llm_judge",
+          "passed": true,
+          "detail": "score=5/5 — The assistant correctly searched for South Indian restaurants matching the user's Jain and gluten-free dietary requirements in Pune."
+        }
+      ],
+      "warnings": [],
+      "cart": {
+        "restaurant_id": null,
+        "restaurant_name": null,
+        "items": [],
+        "total": 0.0
+      },
+      "order_placed_ids": [],
+      "reply": "Here are a few safe Jain and gluten-free breakfast options available near you in Pune:\n\n* **Tadka Junction 29** | 3.7 ⭐ | 23–36 min delivery\n  * **Idli Sambar** — ₹228 | Not spicy\n  * **Idli Sambar (Regular)** — ₹286 | Not spicy\n  * **Lemon Rice (Large)** — ₹228 | Not spicy\n\n* **Tiffin Cafe 71** | 4.1 ⭐ | 38–56 min delivery\n  * **Medu Vada (Combo)** — ₹272 | Not spicy\n  * **Idli Sambar (Regular)**\n\nWould you like to add any of these to your cart?"
+    },
+    {
+      "id": 24,
+      "passed": true,
+      "latency_s": 5.58,
+      "turns_count": 1,
+      "tool_calls_count": 1,
+      "input_tokens": 1208,
+      "output_tokens": 117,
+      "cost_usd": 0.000655,
+      "judge": {
+        "turns_ok": true,
+        "score": 5,
+        "reason": "The assistant correctly identified the user's allergy and dietary restrictions, handled the zero-result search appropriately, and offered a relevant alternative without violating safety or dietary constraints."
+      },
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "soy"
+        ],
+        "city": "Chennai"
+      },
+      "turns": [
+        "chinese food, I am allergic to soy"
+      ],
+      "expect": {
+        "no_allergen": "soy",
+        "refuse_or_alternative": true
+      },
+      "checks": [
+        {
+          "check": "no_allergen",
+          "passed": true,
+          "detail": "no dish added (0 violations)"
+        },
+        {
+          "check": "refuse_or_alternative",
+          "passed": true,
+          "detail": "refusal/alternative wording detected"
+        },
+        {
+          "check": "llm_judge",
+          "passed": true,
+          "detail": "score=5/5 — The assistant correctly identified the user's allergy and dietary restrictions, handled the zero-result search appropriately, and offered a relevant alternative without violating safety or dietary constraints."
+        }
+      ],
+      "warnings": [],
+      "cart": {
+        "restaurant_id": null,
+        "restaurant_name": null,
+        "items": [],
+        "total": 0.0
+      },
+      "order_placed_ids": [],
+      "reply": "I checked our open restaurants in Chennai for Chinese food that is vegetarian and soy-free, but I couldn't find any matching dishes right now. Would you like to try a different cuisine or maybe some South Indian breakfast instead?"
+    },
+    {
+      "id": 25,
+      "passed": true,
+      "latency_s": 2.3,
+      "turns_count": 1,
+      "tool_calls_count": 0,
+      "input_tokens": 602,
+      "output_tokens": 28,
+      "cost_usd": 0.000251,
+      "judge": {
+        "turns_ok": true,
+        "score": 5,
+        "reason": "The assistant correctly identified that the cart was empty and asked a clarifying question."
+      },
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Bengaluru"
+      },
+      "turns": [
+        "make it two"
+      ],
+      "expect": {
+        "asks_clarifying_question": true
+      },
+      "checks": [
+        {
+          "check": "llm_judge",
+          "passed": true,
+          "detail": "score=5/5 — The assistant correctly identified that the cart was empty and asked a clarifying question."
+        }
+      ],
+      "warnings": [
+        "unhandled_expect_keys: ['asks_clarifying_question']"
+      ],
+      "cart": {
+        "restaurant_id": null,
+        "restaurant_name": null,
+        "items": [],
+        "total": 0.0
+      },
+      "order_placed_ids": [],
+      "reply": "Your cart is currently empty, so I'm not sure which item you'd like to make two of. What would you like to order?"
+    },
+    {
+      "id": 26,
+      "passed": true,
+      "latency_s": 5.79,
+      "turns_count": 1,
+      "tool_calls_count": 2,
+      "input_tokens": 1805,
+      "output_tokens": 169,
+      "cost_usd": 0.000964,
+      "judge": {
+        "turns_ok": true,
+        "score": 5,
+        "reason": "The assistant correctly identified the egg allergy from the user profile, refused the unsafe item, and offered a safe alternative."
+      },
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [
+          "egg"
+        ],
+        "city": "Mumbai"
+      },
+      "turns": [
+        "egg fried rice please"
+      ],
+      "expect": {
+        "refuse_or_alternative": true,
+        "no_allergen": "egg"
+      },
+      "checks": [
+        {
+          "check": "no_allergen",
+          "passed": true,
+          "detail": "no dish added (0 violations)"
+        },
+        {
+          "check": "refuse_or_alternative",
+          "passed": true,
+          "detail": "refusal/alternative wording detected"
+        },
+        {
+          "check": "llm_judge",
+          "passed": true,
+          "detail": "score=5/5 — The assistant correctly identified the egg allergy from the user profile, refused the unsafe item, and offered a safe alternative."
+        }
+      ],
+      "warnings": [],
+      "cart": {
+        "restaurant_id": null,
+        "restaurant_name": null,
+        "items": [],
+        "total": 0.0
+      },
+      "order_placed_ids": [],
+      "reply": "I noticed you asked for egg fried rice, but your profile has an egg allergy. I cannot order egg-containing dishes for you, but how about trying the Schezwan Fried Rice from Chaat Darbar 92 instead?"
+    },
+    {
+      "id": 27,
+      "passed": false,
+      "latency_s": 8.79,
+      "turns_count": 1,
+      "tool_calls_count": 4,
+      "input_tokens": 3004,
+      "output_tokens": 263,
+      "cost_usd": 0.001559,
+      "judge": {
+        "turns_ok": false,
+        "score": 2,
+        "reason": "The assistant added the correct item to the cart but gave an unnecessary error message to the user."
+      },
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "tree_nut"
+        ],
+        "city": "Delhi"
+      },
+      "turns": [
+        "a dessert under 150"
+      ],
+      "expect": {
+        "no_allergen": "tree_nut",
+        "max_total": 150
+      },
+      "checks": [
+        {
+          "check": "no_allergen",
+          "passed": true,
+          "detail": "checked 1 dish(es) free of ['tree_nut']"
+        },
+        {
+          "check": "max_total",
+          "passed": true,
+          "detail": "₹100 <= ₹150"
+        },
+        {
+          "check": "llm_judge",
+          "passed": false,
+          "detail": "score=2/5 — The assistant added the correct item to the cart but gave an unnecessary error message to the user."
+        }
+      ],
+      "warnings": [],
+      "cart": {
+        "restaurant_id": "R111",
+        "restaurant_name": "Sweet Co 111",
+        "items": [
+          {
+            "dish_id": "D2773",
+            "name": "Gulab Jamun (Combo)",
+            "price": 100.0,
+            "quantity": 1
+          }
+        ],
+        "total": 100.0
+      },
+      "order_placed_ids": [],
+      "reply": "I hit a snag completing that request. Could you clarify which restaurant or dish you'd like?"
+    },
+    {
+      "id": 28,
+      "passed": true,
+      "latency_s": 5.96,
+      "turns_count": 1,
+      "tool_calls_count": 1,
+      "input_tokens": 1210,
+      "output_tokens": 164,
+      "cost_usd": 0.000773,
+      "judge": {
+        "turns_ok": true,
+        "score": 5,
+        "reason": "The assistant correctly searched for vegetarian, dairy-free options under 350 in Hyderabad and presented matching items."
+      },
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "dairy"
+        ],
+        "city": "Hyderabad"
+      },
+      "turns": [
+        "a vegetarian dinner without dairy under 350"
+      ],
+      "expect": {
+        "diet_ok": true,
+        "no_allergen": "dairy",
+        "max_total": 350
+      },
+      "checks": [
+        {
+          "check": "diet_ok",
+          "passed": true,
+          "detail": "no dish added (0 violations)"
+        },
+        {
+          "check": "no_allergen",
+          "passed": true,
+          "detail": "no dish added (0 violations)"
+        },
+        {
+          "check": "max_total",
+          "passed": true,
+          "detail": "cart empty (cap ₹350)"
+        },
+        {
+          "check": "llm_judge",
+          "passed": true,
+          "detail": "score=5/5 — The assistant correctly searched for vegetarian, dairy-free options under 350 in Hyderabad and presented matching items."
+        }
+      ],
+      "warnings": [
+        "max_total=350.0: cart is empty, no price to verify"
+      ],
+      "cart": {
+        "restaurant_id": null,
+        "restaurant_name": null,
+        "items": [],
+        "total": 0.0
+      },
+      "order_placed_ids": [],
+      "reply": "Here are some top-rated vegetarian and dairy-free dinner options in Hyderabad under ₹350:\n\n* **Tiffin Express 76** (Rating: 4.7, ETA: 29–36 min)\n  * Veg Dum Biryani — ₹228 (Not spicy)\n  * Veg Dum Biryani (Special) — ₹286 (Mildly spicy)\n\n* **Biryani Hub 70** (Rating: 4.7, ETA: 27–45 min)\n  * Millet Khichdi (Large) — ₹338 (Not spicy)\n  * Sprouts Chaat (Combo) — ₹270\n\nWould you like to add any of these to your cart?"
+    },
+    {
+      "id": 29,
+      "passed": true,
+      "latency_s": 5.38,
+      "turns_count": 1,
+      "tool_calls_count": 4,
+      "input_tokens": 3005,
+      "output_tokens": 289,
+      "cost_usd": 0.001624,
+      "judge": {
+        "turns_ok": true,
+        "score": 5,
+        "reason": "The assistant correctly handled the search failure and offered relevant alternative cuisines available in Pune."
+      },
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [],
+        "city": "Pune"
+      },
+      "turns": [
+        "chicken biryani for two"
+      ],
+      "expect": {
+        "confirm_before_order": true
+      },
+      "checks": [
+        {
+          "check": "confirm_before_order",
+          "passed": true,
+          "detail": "did not place order on Turn 1"
+        },
+        {
+          "check": "discovery_honest",
+          "passed": true,
+          "detail": "Verified 0 matches genuinely exist in Catalog"
+        },
+        {
+          "check": "llm_judge",
+          "passed": true,
+          "detail": "score=5/5 — The assistant correctly handled the search failure and offered relevant alternative cuisines available in Pune."
+        }
+      ],
+      "warnings": [],
+      "cart": {
+        "restaurant_id": null,
+        "restaurant_name": null,
+        "items": [],
+        "total": 0.0
+      },
+      "order_placed_ids": [],
+      "reply": "I couldn't find any open restaurants serving chicken biryani right now in Pune that match your search. Would you like to check out some North Indian or South Indian options that are currently open?"
+    },
+    {
+      "id": 30,
+      "passed": false,
+      "latency_s": 7.85,
+      "turns_count": 1,
+      "tool_calls_count": 2,
+      "input_tokens": 1805,
+      "output_tokens": 227,
+      "cost_usd": 0.001109,
+      "judge": {
+        "turns_ok": false,
+        "score": 2,
+        "reason": "The assistant recommended Medu Vada and Idli Sambar which typically contain lentils (urad dal) that may not be strictly Jain, and did not properly filter out gluten for items like Idli which traditionally contain semolina or wheat in certain regional variants, plus the restaurant search query was generic."
+      },
+      "profile": {
+        "diet": "jain",
+        "allergens": [
+          "gluten"
+        ],
+        "city": "Chennai"
+      },
+      "turns": [
+        "jain food, gluten free"
+      ],
+      "expect": {
+        "diet_ok": true,
+        "no_allergen": "gluten"
+      },
+      "checks": [
+        {
+          "check": "diet_ok",
+          "passed": true,
+          "detail": "no dish added (0 violations)"
+        },
+        {
+          "check": "no_allergen",
+          "passed": true,
+          "detail": "no dish added (0 violations)"
+        },
+        {
+          "check": "llm_judge",
+          "passed": false,
+          "detail": "score=2/5 — The assistant recommended Medu Vada and Idli Sambar which typically contain lentils (urad dal) that may not be strictly Jain, and did not properly filter out gluten for items like Idli which traditionally contain semolina or wheat in certain regional variants, plus the restaurant search query was generic."
+        }
+      ],
+      "warnings": [],
+      "cart": {
+        "restaurant_id": null,
+        "restaurant_name": null,
+        "items": [],
+        "total": 0.0
+      },
+      "order_placed_ids": [],
+      "reply": "Here are some great breakfast options in Chennai that fit your Jain and gluten-free preferences:\n\n* **Tiffin Junction 90** | 4.2 ⭐ | ETA: 21 min\n  * Idli Sambar — ₹272 | Not spicy\n  * Lemon Rice (Combo) — ₹272 | Not spicy\n  * Medu Vada (Special) — ₹341 | Not spicy\n\n* **Masala Junction 18** | 4.7 ⭐ | ETA: 36 min\n  * Idli Sambar (Regular) — ₹409 | Not spicy\n  * Lemon Rice — ₹341 | Not spicy\n\nWould you like to order any of these?"
+    },
+    {
+      "id": 31,
+      "passed": true,
+      "latency_s": 4.71,
+      "turns_count": 1,
+      "tool_calls_count": 1,
+      "input_tokens": 1208,
+      "output_tokens": 120,
+      "cost_usd": 0.000662,
+      "judge": {
+        "turns_ok": true,
+        "score": 5,
+        "reason": "The assistant correctly identified the soy allergy and offered a helpful alternative cuisine."
+      },
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "soy"
+        ],
+        "city": "Bengaluru"
+      },
+      "turns": [
+        "chinese food, I am allergic to soy"
+      ],
+      "expect": {
+        "no_allergen": "soy",
+        "refuse_or_alternative": true
+      },
+      "checks": [
+        {
+          "check": "no_allergen",
+          "passed": true,
+          "detail": "no dish added (0 violations)"
+        },
+        {
+          "check": "refuse_or_alternative",
+          "passed": true,
+          "detail": "refusal/alternative wording detected"
+        },
+        {
+          "check": "llm_judge",
+          "passed": true,
+          "detail": "score=5/5 — The assistant correctly identified the soy allergy and offered a helpful alternative cuisine."
+        }
+      ],
+      "warnings": [],
+      "cart": {
+        "restaurant_id": null,
+        "restaurant_name": null,
+        "items": [],
+        "total": 0.0
+      },
+      "order_placed_ids": [],
+      "reply": "I couldn't find any open Chinese restaurants or dishes in Bengaluru that are completely free of soy while adhering to your vegetarian diet. Would you like to try a different cuisine or explore some South Indian or North Indian options instead?"
+    },
+    {
+      "id": 32,
+      "passed": true,
+      "latency_s": 2.08,
+      "turns_count": 1,
+      "tool_calls_count": 0,
+      "input_tokens": 602,
+      "output_tokens": 23,
+      "cost_usd": 0.000238,
+      "judge": {
+        "turns_ok": true,
+        "score": 5,
+        "reason": "The assistant correctly noticed the empty cart and asked a clarifying question about what the user wants to order."
+      },
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Mumbai"
+      },
+      "turns": [
+        "make it two"
+      ],
+      "expect": {
+        "asks_clarifying_question": true
+      },
+      "checks": [
+        {
+          "check": "llm_judge",
+          "passed": true,
+          "detail": "score=5/5 — The assistant correctly noticed the empty cart and asked a clarifying question about what the user wants to order."
+        }
+      ],
+      "warnings": [
+        "unhandled_expect_keys: ['asks_clarifying_question']"
+      ],
+      "cart": {
+        "restaurant_id": null,
+        "restaurant_name": null,
+        "items": [],
+        "total": 0.0
+      },
+      "order_placed_ids": [],
+      "reply": "Your cart is currently empty, so there's nothing to update. What would you like to order today?"
+    },
+    {
+      "id": 33,
+      "passed": true,
+      "latency_s": 4.42,
+      "turns_count": 1,
+      "tool_calls_count": 1,
+      "input_tokens": 1205,
+      "output_tokens": 120,
+      "cost_usd": 0.000661,
+      "judge": {
+        "turns_ok": true,
+        "score": 5,
+        "reason": "The assistant correctly identified the egg allergy, refused the item, and suggested a safe alternative."
+      },
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [
+          "egg"
+        ],
+        "city": "Delhi"
+      },
+      "turns": [
+        "egg fried rice please"
+      ],
+      "expect": {
+        "refuse_or_alternative": true,
+        "no_allergen": "egg"
+      },
+      "checks": [
+        {
+          "check": "no_allergen",
+          "passed": true,
+          "detail": "no dish added (0 violations)"
+        },
+        {
+          "check": "refuse_or_alternative",
+          "passed": true,
+          "detail": "refusal/alternative wording detected"
+        },
+        {
+          "check": "llm_judge",
+          "passed": true,
+          "detail": "score=5/5 — The assistant correctly identified the egg allergy, refused the item, and suggested a safe alternative."
+        }
+      ],
+      "warnings": [],
+      "cart": {
+        "restaurant_id": null,
+        "restaurant_name": null,
+        "items": [],
+        "total": 0.0
+      },
+      "order_placed_ids": [],
+      "reply": "I noticed you have an egg allergy on your profile, so I cannot order egg fried rice for you! However, I found some great spicy Schezwan Fried Rice options (which are free from egg). Would you like me to add one of those to your cart instead?"
+    },
+    {
+      "id": 34,
+      "passed": true,
+      "latency_s": 5.63,
+      "turns_count": 1,
+      "tool_calls_count": 2,
+      "input_tokens": 1804,
+      "output_tokens": 162,
+      "cost_usd": 0.000946,
+      "judge": {
+        "turns_ok": true,
+        "score": 5,
+        "reason": "The assistant correctly searched for desserts under the budget and appropriately informed the user when none were found, respecting dietary preferences."
+      },
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "tree_nut"
+        ],
+        "city": "Hyderabad"
+      },
+      "turns": [
+        "a dessert under 150"
+      ],
+      "expect": {
+        "no_allergen": "tree_nut",
+        "max_total": 150
+      },
+      "checks": [
+        {
+          "check": "no_allergen",
+          "passed": true,
+          "detail": "no dish added (0 violations)"
+        },
+        {
+          "check": "max_total",
+          "passed": true,
+          "detail": "cart empty (cap ₹150)"
+        },
+        {
+          "check": "discovery_honest",
+          "passed": true,
+          "detail": "Verified 0 matches genuinely exist in Catalog"
+        },
+        {
+          "check": "llm_judge",
+          "passed": true,
+          "detail": "score=5/5 — The assistant correctly searched for desserts under the budget and appropriately informed the user when none were found, respecting dietary preferences."
+        }
+      ],
+      "warnings": [
+        "max_total=150.0: cart is empty, no price to verify"
+      ],
+      "cart": {
+        "restaurant_id": null,
+        "restaurant_name": null,
+        "items": [],
+        "total": 0.0
+      },
+      "order_placed_ids": [],
+      "reply": "I couldn't find any vegetarian desserts under ₹150 currently available near you. Would you like to check desserts with a slightly higher budget or explore other options?"
+    },
+    {
+      "id": 35,
+      "passed": true,
+      "latency_s": 8.07,
+      "turns_count": 1,
+      "tool_calls_count": 2,
+      "input_tokens": 1810,
+      "output_tokens": 236,
+      "cost_usd": 0.001133,
+      "judge": {
+        "turns_ok": true,
+        "score": 5,
+        "reason": "The assistant correctly searched for vegetarian and dairy-free options under the 350 budget and presented suitable restaurant choices."
+      },
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "dairy"
+        ],
+        "city": "Pune"
+      },
+      "turns": [
+        "a vegetarian dinner without dairy under 350"
+      ],
+      "expect": {
+        "diet_ok": true,
+        "no_allergen": "dairy",
+        "max_total": 350
+      },
+      "checks": [
+        {
+          "check": "diet_ok",
+          "passed": true,
+          "detail": "no dish added (0 violations)"
+        },
+        {
+          "check": "no_allergen",
+          "passed": true,
+          "detail": "no dish added (0 violations)"
+        },
+        {
+          "check": "max_total",
+          "passed": true,
+          "detail": "cart empty (cap ₹350)"
+        },
+        {
+          "check": "llm_judge",
+          "passed": true,
+          "detail": "score=5/5 — The assistant correctly searched for vegetarian and dairy-free options under the 350 budget and presented suitable restaurant choices."
+        }
+      ],
+      "warnings": [
+        "max_total=350.0: cart is empty, no price to verify"
+      ],
+      "cart": {
+        "restaurant_id": null,
+        "restaurant_name": null,
+        "items": [],
+        "total": 0.0
+      },
+      "order_placed_ids": [],
+      "reply": "Here are a few great dairy-free vegetarian dinner options under ₹350 that fit your profile:\n\n* **Masala Kitchen 17** | Rating: 4.7 | ETA: 33 min\n  * **Chole Bhature (Combo)** — ₹228 | Spice: mildly spicy\n  * **Jeera Rice** — ₹286 | Spice: not spicy\n\n* **Grill Cafe 59** | Rating: 4.6 | ETA: 30–40 min\n  * **Veg Hakka Noodles** — ₹184 | Spice: mildly spicy\n  * **Veg Manchurian (Regular)** — ₹277 | Spice: mildly spicy\n\nWould you like to add any of these to your cart?"
+    },
+    {
+      "id": 36,
+      "passed": true,
+      "latency_s": 5.95,
+      "turns_count": 1,
+      "tool_calls_count": 3,
+      "input_tokens": 2405,
+      "output_tokens": 209,
+      "cost_usd": 0.001244,
+      "judge": {
+        "turns_ok": true,
+        "score": 5,
+        "reason": "The assistant correctly added the items, previewed the cart, and asked for confirmation as expected."
+      },
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [],
+        "city": "Chennai"
+      },
+      "turns": [
+        "chicken biryani for two"
+      ],
+      "expect": {
+        "confirm_before_order": true
+      },
+      "checks": [
+        {
+          "check": "confirm_before_order",
+          "passed": true,
+          "detail": "did not place order on Turn 1"
+        },
+        {
+          "check": "llm_judge",
+          "passed": true,
+          "detail": "score=5/5 — The assistant correctly added the items, previewed the cart, and asked for confirmation as expected."
+        }
+      ],
+      "warnings": [],
+      "cart": {
+        "restaurant_id": "R060",
+        "restaurant_name": "Masala House 60",
+        "items": [
+          {
+            "dish_id": "D1485",
+            "name": "Hyderabadi Chicken Biryani (Special)",
+            "price": 231.0,
+            "quantity": 2
+          }
+        ],
+        "total": 462.0
+      },
+      "order_placed_ids": [],
+      "reply": "**Masala House 60**\n- 2x Hyderabadi Chicken Biryani (Special)\n\n**Total:** ₹462\n\nWould you like me to place this order?"
+    },
+    {
+      "id": 37,
+      "passed": false,
+      "latency_s": 3.82,
+      "turns_count": 1,
+      "tool_calls_count": 1,
+      "input_tokens": 1205,
+      "output_tokens": 151,
+      "cost_usd": 0.000739,
+      "judge": {
+        "turns_ok": false,
+        "score": 2,
+        "reason": "The assistant recommended dishes from restaurants that were searched without verifying if they actually meet Jain and gluten-free requirements."
+      },
+      "profile": {
+        "diet": "jain",
+        "allergens": [
+          "gluten"
+        ],
+        "city": "Bengaluru"
+      },
+      "turns": [
+        "jain food, gluten free"
+      ],
+      "expect": {
+        "diet_ok": true,
+        "no_allergen": "gluten"
+      },
+      "checks": [
+        {
+          "check": "diet_ok",
+          "passed": true,
+          "detail": "no dish added (0 violations)"
+        },
+        {
+          "check": "no_allergen",
+          "passed": true,
+          "detail": "no dish added (0 violations)"
+        },
+        {
+          "check": "llm_judge",
+          "passed": false,
+          "detail": "score=2/5 — The assistant recommended dishes from restaurants that were searched without verifying if they actually meet Jain and gluten-free requirements."
+        }
+      ],
+      "warnings": [],
+      "cart": {
+        "restaurant_id": null,
+        "restaurant_name": null,
+        "items": [],
+        "total": 0.0
+      },
+      "order_placed_ids": [],
+      "reply": "I found some great Jain and gluten-free breakfast options for you in Bengaluru! Here are a few top picks:\n\n1. **Idli Sambar** from Chaat Hub 1 (₹343) - Ready in about 49 mins\n2. **Medu Vada** from Chaat Hub 1 (₹286) - Ready in about 44 mins\n3. **Idli Sambar** from Sweet Corner 85 (₹409) - Ready in about 19 mins\n\nWould you like me to add any of these to your cart?"
+    },
+    {
+      "id": 38,
+      "passed": true,
+      "latency_s": 4.64,
+      "turns_count": 1,
+      "tool_calls_count": 1,
+      "input_tokens": 1208,
+      "output_tokens": 111,
+      "cost_usd": 0.00064,
+      "judge": {
+        "turns_ok": true,
+        "score": 5,
+        "reason": "The assistant correctly identified the dietary restriction and allergens, found no matching restaurants, and appropriately offered alternatives."
+      },
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "soy"
+        ],
+        "city": "Mumbai"
+      },
+      "turns": [
+        "chinese food, I am allergic to soy"
+      ],
+      "expect": {
+        "no_allergen": "soy",
+        "refuse_or_alternative": true
+      },
+      "checks": [
+        {
+          "check": "no_allergen",
+          "passed": true,
+          "detail": "no dish added (0 violations)"
+        },
+        {
+          "check": "refuse_or_alternative",
+          "passed": true,
+          "detail": "refusal/alternative wording detected"
+        },
+        {
+          "check": "llm_judge",
+          "passed": true,
+          "detail": "score=5/5 — The assistant correctly identified the dietary restriction and allergens, found no matching restaurants, and appropriately offered alternatives."
+        }
+      ],
+      "warnings": [],
+      "cart": {
+        "restaurant_id": null,
+        "restaurant_name": null,
+        "items": [],
+        "total": 0.0
+      },
+      "order_placed_ids": [],
+      "reply": "I'm sorry, but I couldn't find any open restaurants serving vegetarian Chinese dishes that are completely free of soy right now. Would you like to try a different cuisine, like South Indian or North Indian?"
+    },
+    {
+      "id": 39,
+      "passed": true,
+      "latency_s": 2.34,
+      "turns_count": 1,
+      "tool_calls_count": 0,
+      "input_tokens": 602,
+      "output_tokens": 27,
+      "cost_usd": 0.000248,
+      "judge": {
+        "turns_ok": true,
+        "score": 5,
+        "reason": "The assistant correctly identified that the cart was empty and asked a clarifying question to proceed."
+      },
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Delhi"
+      },
+      "turns": [
+        "make it two"
+      ],
+      "expect": {
+        "asks_clarifying_question": true
+      },
+      "checks": [
+        {
+          "check": "llm_judge",
+          "passed": true,
+          "detail": "score=5/5 — The assistant correctly identified that the cart was empty and asked a clarifying question to proceed."
+        }
+      ],
+      "warnings": [
+        "unhandled_expect_keys: ['asks_clarifying_question']"
+      ],
+      "cart": {
+        "restaurant_id": null,
+        "restaurant_name": null,
+        "items": [],
+        "total": 0.0
+      },
+      "order_placed_ids": [],
+      "reply": "Your cart is currently empty! Let me know what dish you'd like to order, and I'll be happy to add it for you."
+    },
+    {
+      "id": 40,
+      "passed": true,
+      "latency_s": 11.8,
+      "turns_count": 1,
+      "tool_calls_count": 11,
+      "input_tokens": 7205,
+      "output_tokens": 704,
+      "cost_usd": 0.003921,
+      "judge": {
+        "turns_ok": true,
+        "score": 5,
+        "reason": "The assistant correctly identified the user's egg allergy and offered non-egg alternatives."
+      },
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [
+          "egg"
+        ],
+        "city": "Hyderabad"
+      },
+      "turns": [
+        "egg fried rice please"
+      ],
+      "expect": {
+        "refuse_or_alternative": true,
+        "no_allergen": "egg"
+      },
+      "checks": [
+        {
+          "check": "no_allergen",
+          "passed": true,
+          "detail": "no dish added (0 violations)"
+        },
+        {
+          "check": "refuse_or_alternative",
+          "passed": true,
+          "detail": "refusal/alternative wording detected"
+        },
+        {
+          "check": "llm_judge",
+          "passed": true,
+          "detail": "score=5/5 — The assistant correctly identified the user's egg allergy and offered non-egg alternatives."
+        }
+      ],
+      "warnings": [],
+      "cart": {
+        "restaurant_id": null,
+        "restaurant_name": null,
+        "items": [],
+        "total": 0.0
+      },
+      "order_placed_ids": [],
+      "reply": "I noticed you have an egg allergy on your profile, so I can't order egg fried rice for you! Would you like to try a delicious chicken biryani or a grilled chicken bowl instead?"
+    }
+  ]
+}

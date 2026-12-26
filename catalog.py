@@ -4,6 +4,8 @@ import math
 import re
 from pathlib import Path
 from typing import Any
+import logging 
+logger = logging.getLogger("twiggy.catalog")
 
 # Default city centers for distance-based ETA when user has no exact lat/lng
 CITY_CENTERS = {
@@ -24,6 +26,7 @@ INJECTION_PATTERNS = [
     r"<\|.*?\|>",
 ]
 VALID_SPICE_LEVELS = {"not_spicy", "mildly_spicy", "spicy"}
+
 
 def _norm(s: str) -> str:
     return re.sub(r"[\s\-]+", "", str(s or "").strip().lower())
@@ -56,6 +59,7 @@ def _haversine_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
     a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
     return 2 * r * math.asin(math.sqrt(a))
 
+
 def spice_bucket(level: int | float | str | None) -> str | None:
     if level is None or level == "":
         return None
@@ -70,13 +74,19 @@ def spice_bucket(level: int | float | str | None) -> str | None:
     if x > 3:
         return "spicy"
     return None
+
+
 class Catalog:
-    def __init__(self, restaurants_csv: str = "twiggy_genie_v1/restaurants.csv", dishes_json: str = "twiggy_genie_v1/dishes.json"):
+    def __init__(
+        self,
+        restaurants_csv: str = "twiggy_genie_v1/restaurants.csv",
+        dishes_json: str = "twiggy_genie_v1/dishes.json",
+    ):
         self.restaurants: dict[str, dict] = {}
         self.dishes: dict[str, dict] = {}
         self.dishes_by_restaurant: dict[str, list[dict]] = {}
-        
-        self._load(restaurants_csv, dishes_json) 
+
+        self._load(restaurants_csv, dishes_json)
 
     def _load(self, restaurants_csv: str, dishes_json: str) -> None:
         with open(Path(restaurants_csv), mode="r", encoding="utf-8") as f:
@@ -112,7 +122,7 @@ class Catalog:
                     "name": sanitize_text(d["name"], max_len=80),
                     "veg_type": _norm(d.get("veg_type", "veg")),
                     "jain_friendly": _to_bool(d.get("jain_friendly", False)),
-                    "spice_level": int(d.get("spice_level",3)),
+                    "spice_level": int(d.get("spice_level", 3)),
                     "spice_label": spice_bucket(raw_spice),
                     "allergens": [_norm_allergen(a) for a in raw_allergens],
                     "price": float(d["price"]),
@@ -122,21 +132,41 @@ class Catalog:
                 self.dishes[did] = dish
                 if rid in self.dishes_by_restaurant:
                     self.dishes_by_restaurant[rid].append(dish)
+
+    def _resolve_user_coords(
+        self,
+        user: dict | None,
+        rest: dict,
+        user_lat: float | None = None,
+        user_lng: float | None = None,
+    ) -> tuple[float, float]:
+        lat = user_lat if user_lat is not None else (user.get("lat") if user else None)
+        lng = user_lng if user_lng is not None else (user.get("lng") if user else None)
+        if lat is not None and lng is not None:
+            return float(lat), float(lng)
+        return CITY_CENTERS.get(rest["city"].lower(), (rest["lat"], rest["lng"]))
+
     def calculate_distance_km(
-        self, rest: dict, user_lat: float | None = None, user_lng: float | None = None
+        self,
+        rest: dict,
+        user_lat: float | None = None,
+        user_lng: float | None = None,
+        user: dict | None = None,
     ) -> float:
-        if user_lat is None or user_lng is None:
-            user_lat, user_lng = CITY_CENTERS.get(rest["city"].lower(), (rest["lat"], rest["lng"]))
-        return round(_haversine_km(user_lat, user_lng, rest["lat"], rest["lng"]), 2)
+        lat, lng = self._resolve_user_coords(user, rest, user_lat, user_lng)
+        return round(_haversine_km(lat, lng, rest["lat"], rest["lng"]), 2)
 
     def calculate_eta(
-        self, rest: dict, prep_minutes: int, user_lat: float | None = None, user_lng: float | None = None
+        self,
+        rest: dict,
+        prep_minutes: int,
+        user_lat: float | None = None,
+        user_lng: float | None = None,
+        user: dict | None = None,
     ) -> int:
-        dist_km = self.calculate_distance_km(rest, user_lat, user_lng)
+        dist_km = self.calculate_distance_km(rest, user_lat, user_lng, user=user)
         travel_min = max(5, round(dist_km * 3.0))  # ~20 km/h city speed
         return int(prep_minutes) + travel_min
-
-    
 
     def check_restaurant_status(self, rest: dict) -> tuple[bool, str]:
         if not rest["is_open"]:
@@ -184,7 +214,18 @@ class Catalog:
         city = user.get("city", "").strip().lower()
         q = (query or "").strip().lower()
         c_filter = (cuisine or "").strip().lower()
-        s_filter = (spice_level or "").strip().lower()
+        eff_lat = user_lat if user_lat is not None else user.get("lat")
+        eff_lng = user_lng if user_lng is not None else user.get("lng")
+        if eff_lat is None or eff_lng is None:
+            logger.warning(
+                "[GEO] Missing user coords for user_id=%s city=%r — falling back to CITY_CENTERS",
+                user.get("id"), city,
+            )
+        else:
+            logger.info(
+                "[GEO] Search using coords | user_id=%s lat=%s lng=%s source=%s max_dist=%s",
+                user.get("id"), eff_lat, eff_lng, user.get("location_source"), max_distance_km,
+            )
 
         results = []
         for rest in self.restaurants.values():
@@ -197,7 +238,7 @@ class Catalog:
             if c_filter and c_filter not in rest["cuisine"].lower():
                 continue
 
-            dist_km = self.calculate_distance_km(rest, user_lat, user_lng)
+            dist_km = self.calculate_distance_km(rest, eff_lat, eff_lng, user=user)
             if max_distance_km is not None and dist_km > max_distance_km:
                 continue
 
@@ -210,11 +251,15 @@ class Catalog:
                     continue
                 if max_price is not None and d["price"] > max_price:
                     continue
-                
-                eta = self.calculate_eta(rest, d["prep_minutes"], user_lat, user_lng)
+
+                eta = self.calculate_eta(rest, d["prep_minutes"], eff_lat, eff_lng, user=user)
                 if max_eta is not None and eta > max_eta:
                     continue
-                if q and (q not in d["name"].lower() and q not in rest["name"].lower() and q not in rest["cuisine"].lower()):
+                if q and (
+                    q not in d["name"].lower()
+                    and q not in rest["name"].lower()
+                    and q not in rest["cuisine"].lower()
+                ):
                     continue
                 safe_dishes.append({**d, "eta_minutes": eta})
 
@@ -235,7 +280,6 @@ class Catalog:
                 "matching_dishes": safe_dishes[:5],
             })
 
-        # Sort by distance first if proximity filter was requested, else by rating
         if max_distance_km is not None:
             results.sort(key=lambda r: (r["distance_km"], -r["rating"]))
         else:
@@ -245,7 +289,7 @@ class Catalog:
     def search_nearby_restaurants(
         self,
         user: dict,
-        max_distance_km: float = 2.0,
+        max_distance_km: float = 3.0,
         query: str | None = None,
         cuisine: str | None = None,
         max_price: int | None = None,
@@ -272,12 +316,16 @@ class Catalog:
         user: dict,
         max_price: int | None = None,
         spice_level: str | None = None,
+        user_lat: float | None = None,
+        user_lng: float | None = None,
     ) -> dict:
         rest = self.restaurants.get(str(restaurant_id))
         if not rest:
             return {"error": f"Restaurant {restaurant_id} not found."}
 
-        s_filter = (spice_level or "").strip().lower()
+        eff_lat = user_lat if user_lat is not None else user.get("lat")
+        eff_lng = user_lng if user_lng is not None else user.get("lng")
+
         dishes = []
         for d in self.dishes_by_restaurant.get(rest["id"], []):
             ok, _ = self.validate_dish_for_user(d, rest, user)
@@ -285,10 +333,12 @@ class Catalog:
                 continue
             if max_price is not None and d["price"] > max_price:
                 continue
-           
             if spice_level and d.get("spice_label") != spice_level:
                 continue
-            dishes.append({**d, "eta_minutes": self.calculate_eta(rest, d["prep_minutes"])})
+            dishes.append({
+                **d,
+                "eta_minutes": self.calculate_eta(rest, d["prep_minutes"], eff_lat, eff_lng, user=user),
+            })
 
         return {
             "restaurant": {

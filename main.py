@@ -2,13 +2,14 @@ import asyncio
 import json
 import logging
 import secrets
+from typing import Literal
 
 from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, StreamingResponse
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from pydantic import BaseModel
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from pydantic import BaseModel, Field
+
 import database as db
 from agent.memory import (
     append_turn_and_trim,
@@ -17,10 +18,13 @@ from agent.memory import (
 )
 from agent.runner import stream_genie_turn
 from catalog import Catalog
+from geocoding import geocode_address
 from mcp_server import create_mcp_server, current_mcp_user
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("twiggy.main")
+
+DietType = Literal["veg", "jain", "eggetarian", "nonveg"]
 
 db.init_db()
 catalog = Catalog("twiggy_genie_v1/restaurants.csv", "twiggy_genie_v1/dishes.json")
@@ -29,6 +33,27 @@ mcp = create_mcp_server(catalog)
 mcp_app = mcp.http_app(path="/mcp", transport="streamable-http")
 
 app = FastAPI(title="Twiggy Commerce + MCP", lifespan=mcp_app.lifespan)
+
+
+def resolve_user_location(
+    address: str,
+    city: str,
+    lat: float | None = None,
+    lng: float | None = None,
+) -> tuple[float, float, str]:
+    if lat is not None and lng is not None:
+        logger.info(
+            "[GEO] Using provided GPS coords | city=%r address=%r -> lat=%s lng=%s source=gps",
+            city, address, lat, lng,
+        )
+        return float(lat), float(lng), "gps"
+
+    res_lat, res_lng, loc_source = geocode_address(address, city)
+    logger.info(
+        "[GEO] Geocoded address | city=%r address=%r -> lat=%s lng=%s source=%s",
+        city, address, res_lat, res_lng, loc_source,
+    )
+    return res_lat, res_lng, loc_source
 
 
 @app.middleware("http")
@@ -71,7 +96,9 @@ class SignupReq(BaseModel):
     password: str
     city: str = "Bengaluru"
     address: str = ""
-    diet: str = "veg"
+    lat: float | None = None
+    lng: float | None = None
+    diet: DietType = "veg"
     allergens: list[str] = []
     budget: float = 500.0
 
@@ -82,7 +109,7 @@ class LoginReq(BaseModel):
 
 
 class EvalTokenReq(BaseModel):
-    diet: str = "veg"
+    diet: DietType = "veg"
     allergens: list[str] = []
     city: str = "Bengaluru"
     budget: float = 500.0
@@ -91,7 +118,9 @@ class EvalTokenReq(BaseModel):
 class ProfileUpdateReq(BaseModel):
     city: str | None = None
     address: str | None = None
-    diet: str | None = None
+    lat: float | None = None
+    lng: float | None = None
+    diet: DietType | None = None
     allergens: list[str] | None = None
     budget: float | None = None
 
@@ -110,13 +139,22 @@ class ChatReq(BaseModel):
     message: str
 
 
+class ShareAddReq(BaseModel):
+    dish_id: str
+    quantity: int = Field(default=1, ge=1)
+
+
 # --- Auth & Eval Contract ---
 @app.post("/api/eval/token")
 def eval_token(req: EvalTokenReq):
+    lat, lng, loc_source = resolve_user_location("", req.city)
     user = db.create_user(
         email=f"eval_{secrets.token_hex(6)}@twiggy.test",
         password=secrets.token_hex(8),
         city=req.city,
+        lat=lat,
+        lng=lng,
+        location_source=loc_source,
         diet=req.diet,
         allergens=req.allergens,
         budget=req.budget,
@@ -127,8 +165,19 @@ def eval_token(req: EvalTokenReq):
 @app.post("/api/auth/signup")
 def signup(req: SignupReq):
     try:
-        return db.create_user(**req.model_dump())
+        lat, lng, loc_source = resolve_user_location(
+            address=req.address,
+            city=req.city,
+            lat=req.lat,
+            lng=req.lng,
+        )
+        payload = req.model_dump()
+        payload["lat"] = lat
+        payload["lng"] = lng
+        payload["location_source"] = loc_source
+        return db.create_user(**payload)
     except Exception:
+        logger.exception("Signup failed for email=%s", req.email)
         raise HTTPException(400, "Email already registered")
 
 
@@ -147,8 +196,27 @@ def get_profile(user: dict = Depends(current_user)):
 
 @app.patch("/api/profile")
 def patch_profile(req: ProfileUpdateReq, user: dict = Depends(current_user)):
-    return db.update_user_profile(user["id"], req.model_dump())
+    updates = req.model_dump(exclude_unset=True)
+    if any(k in updates for k in ("address", "city", "lat", "lng")):
+        new_city = updates.get("city") if updates.get("city") is not None else user.get("city", "Bengaluru")
+        new_address = updates.get("address") if updates.get("address") is not None else user.get("address", "")
+        lat, lng, loc_source = resolve_user_location(
+            address=new_address,
+            city=new_city,
+            lat=updates.get("lat"),
+            lng=updates.get("lng"),
+        )
+        updates["lat"] = lat
+        updates["lng"] = lng
+        updates["location_source"] = loc_source
 
+    updated = db.update_user_profile(user["id"], updates)
+    logger.info(
+        "[GEO] Profile saved | user_id=%s city=%r address=%r lat=%s lng=%s source=%s",
+        updated["id"], updated["city"], updated["address"],
+        updated.get("lat"), updated.get("lng"), updated.get("location_source"),
+    )
+    return updated
 
 # --- Commerce Endpoints ---
 @app.get("/api/restaurants")
@@ -174,7 +242,7 @@ def api_search_restaurants(
 
 @app.get("/api/restaurants/nearby")
 def api_nearby_restaurants(
-    max_distance_km: float = 2.0,
+    max_distance_km: float = 3.0,
     query: str | None = None,
     cuisine: str | None = None,
     max_price: int | None = None,
@@ -224,7 +292,12 @@ def api_preview_order(user: dict = Depends(current_user)):
 
 @app.post("/api/orders")
 def api_place_order(req: PlaceOrderReq, user: dict = Depends(current_user)):
-    res = db.execute_order(user, req.confirmation_id, catalog, confirm_high_value=req.confirm_high_value)
+    res = db.execute_order(
+        user,
+        req.confirmation_id,
+        catalog,
+        confirm_high_value=req.confirm_high_value,
+    )
     if "error" in res:
         raise HTTPException(400, res["error"])
     return res
@@ -248,7 +321,7 @@ def api_cancel_order(order_id: str, user: dict = Depends(current_user)):
 
 @app.get("/api/orders/{order_id}/stream")
 async def api_stream_order(order_id: str, user: dict = Depends(current_user)):
-    """G3: Pushes live order status updates into the chat via SSE."""
+    """G3: Pushes live order status updates via SSE."""
     async def status_stream():
         last_status = None
         while True:
@@ -291,7 +364,6 @@ async def api_chat(req: ChatReq, bg: BackgroundTasks, user: dict = Depends(curre
             return
 
         if full_text:
-            # Full chat log (for UI history) + sliding window (last 5 exact turns + summary)
             db.save_chat_message(user["id"], "user", req.message)
             db.save_chat_message(user["id"], "assistant", full_text)
 
@@ -305,11 +377,9 @@ async def api_chat(req: ChatReq, bg: BackgroundTasks, user: dict = Depends(curre
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
-class ShareAddReq(BaseModel):
-    dish_id: str
-    quantity: int = 1
 
 
+# --- Friend Link Sharing (Group Cart) ---
 @app.post("/api/cart/share")
 def api_create_share_link(request: Request, user: dict = Depends(current_user)):
     cart = db.view_cart(user["id"], catalog)
@@ -346,12 +416,24 @@ def api_add_to_shared_cart(code: str, req: ShareAddReq):
     host = db.get_share_host(code)
     if not host:
         raise HTTPException(404, "Share link not found or expired.")
+    cart = db.view_cart(host["id"], catalog)
+    dish = catalog.dishes.get(str(req.dish_id))
+    if not dish:
+        raise HTTPException(404, "Dish not found.")
+    if cart.get("restaurant_id") and dish["restaurant_id"] != cart["restaurant_id"]:
+        raise HTTPException(
+            400,
+            "Friends can only add dishes from the host's current restaurant.",
+        )
     res = db.manage_cart(host, req.dish_id, req.quantity, catalog)
     if "error" in res:
         raise HTTPException(400, res["error"])
     return res
+
+
 @app.get("/app")
 def serve_frontend():
     return FileResponse("index.html")
+
 
 app.mount("/", mcp_app)
