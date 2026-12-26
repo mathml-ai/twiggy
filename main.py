@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
-
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, StreamingResponse
 import database as db
 from agent.memory import (
     append_turn_and_trim,
@@ -435,5 +435,15 @@ def api_add_to_shared_cart(code: str, req: ShareAddReq):
 def serve_frontend():
     return FileResponse("index.html")
 
+@app.get("/")
+def root_redirect():
+    return RedirectResponse(url="/app")
 
+
+@app.get("/app")
+def serve_frontend():
+    return FileResponse("index.html")
+
+
+app.mount("/", mcp_app)
 app.mount("/", mcp_app)
